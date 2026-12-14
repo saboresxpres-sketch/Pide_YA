@@ -786,9 +786,9 @@
       var INITIAL_BUSINESS_ID = "";
       var INITIAL_ORDER_ID = "";
       var INITIAL_MODE = "";
-      if (INITIAL_BUSINESS_ID.indexOf('<?=') !== -1) INITIAL_BUSINESS_ID = new URLSearchParams(location.search).get('negocio') || '';
-      if (INITIAL_ORDER_ID.indexOf('<?=') !== -1) INITIAL_ORDER_ID = new URLSearchParams(location.search).get('orden') || '';
-      if (INITIAL_MODE.indexOf('<?=') !== -1) INITIAL_MODE = new URLSearchParams(location.search).get('modo') || '';
+      if (INITIAL_BUSINESS_ID.charAt(0) === '<') INITIAL_BUSINESS_ID = new URLSearchParams(location.search).get('negocio') || '';
+      if (INITIAL_ORDER_ID.charAt(0) === '<') INITIAL_ORDER_ID = new URLSearchParams(location.search).get('orden') || '';
+      if (INITIAL_MODE.charAt(0) === '<') INITIAL_MODE = new URLSearchParams(location.search).get('modo') || '';
 
       var DEMO_FALLBACK = {
         negocios: [
