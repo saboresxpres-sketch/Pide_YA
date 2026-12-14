@@ -3,71 +3,2097 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PideYa Playas</title>
+  <title>PideYa · Pedidos, Encomiendas y Tuti en Playas</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F52F41">
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    html, body, iframe { margin:0; padding:0; width:100%; height:100%; border:none; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    #gsi-overlay { position:fixed; inset:0; background:rgba(16,4,36,0.72); display:none; align-items:center; justify-content:center; padding:16px; z-index:9999; }
-    #gsi-overlay.open { display:flex; }
-    .gsi-card { background:#fff; border-radius:20px; padding:22px; width:100%; max-width:360px; text-align:center; box-shadow:0 16px 36px rgba(0,0,0,0.35); }
-    .gsi-close { margin-top:12px; border:none; background:#F1F1F5; color:#100424; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer; width:100%; }
+    :root {
+      --peya-red: #F52F41;
+      --peya-red-dark: #D61C2E;
+      --peya-yellow: #FFD100;
+      --peya-dark: #100424;
+      --bg: #F7F7FA;
+      --card: #FFFFFF;
+      --muted: #666270;
+      --border: #E6E6EB;
+      --ok: #15803D;
+      --deuna-purple: #5E2B97;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--peya-dark);
+      padding-bottom: 84px;
+    }
+    .top-header {
+      background: linear-gradient(180deg, var(--peya-red) 0%, var(--peya-red-dark) 100%);
+      color: #FFFFFF;
+      padding: 14px 16px 18px;
+      border-bottom-left-radius: 20px;
+      border-bottom-right-radius: 20px;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      box-shadow: 0 4px 14px rgba(245, 47, 65, 0.28);
+    }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .logo-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #FFFFFF; color: var(--peya-red);
+      padding: 4px 10px 4px 8px; border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(16, 4, 36, 0.16);
+    }
+    .logo-img { height: 24px; max-width: 110px; object-fit: contain; display: block; }
+    .logo-wordmark { font-size: 20px; font-weight: 900; letter-spacing: -0.04em; font-style: italic; color: var(--peya-red); line-height: 1; }
+    .brand-pill { background: var(--peya-yellow); color: var(--peya-dark); font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .addr-pill {
+      font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.2); color: #FFFFFF;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; max-width: 48%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(255,255,255,0.28);
+    }
+    .search-box {
+      width: 100%; background: #FFFFFF; border: none; border-radius: 999px;
+      padding: 11px 16px; font-size: 14px; color: var(--peya-dark); outline: none;
+      box-shadow: 0 2px 8px rgba(16, 4, 36, 0.10);
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
+    .cats-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .cat-chip {
+      border: 1px solid var(--border); background: #FFFFFF; color: var(--peya-dark);
+      padding: 8px 15px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+    }
+    .cat-chip.active { background: var(--peya-red); color: #FFFFFF; border-color: var(--peya-red); }
+    .promo-banner {
+      background: linear-gradient(135deg, var(--peya-yellow) 0%, #FFE047 100%);
+      color: var(--peya-dark); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(16, 4, 36, 0.04);
+    }
+    .biz-card { display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+    .promo-card { cursor: pointer; background: #FFF0F2; border-color: #FFD6DC; padding: 10px 14px; }
+    .biz-avatar {
+      width: 50px; height: 50px; border-radius: 14px; background: #FFF0F2; color: var(--peya-red);
+      font-weight: 900; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #FFD6DC;
+    }
+    .prod-thumb { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border); background: #F1F1F5; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #FFF0F2; color: var(--peya-red); }
+    .badge-yellow { background: var(--peya-yellow); color: var(--peya-dark); }
+    .badge-ok { background: #DCFCE7; color: var(--ok); }
+    .old-price { text-decoration: line-through; color: var(--muted); font-size: 12px; margin-right: 6px; }
+    .btn {
+      border: none; border-radius: 12px; padding: 11px 16px; font-size: 14px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--peya-red); color: #FFFFFF; }
+    .btn-dark { background: var(--peya-dark); color: #FFFFFF; }
+    .btn-secondary { background: #F1F1F5; color: var(--peya-dark); }
+    .btn-yellow { background: var(--peya-yellow); color: var(--peya-dark); }
+    .btn-wa { background: #16A34A; color: #FFFFFF; }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
+
+    .pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; margin-bottom: 8px; }
+    .pay-btn {
+      border: 2px solid var(--border); background: #FFFFFF; color: var(--peya-dark); border-radius: 12px;
+      padding: 10px 6px; font-size: 12px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+    }
+    .pay-btn.active { border-color: var(--peya-red); background: #FFF0F2; color: var(--peya-red); }
+    .pay-btn[data-pay="Deuna"].active { border-color: var(--deuna-purple); background: #F5EEFF; color: var(--deuna-purple); }
+    .pay-info-box { background: #F9F9FC; border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; font-size: 12px; margin-bottom: 10px; }
+    .chip-change { display: inline-block; border: 1px solid var(--border); background: #FFFFFF; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer; margin-right: 4px; margin-top: 4px; }
+    .chip-change.active { background: var(--peya-dark); color: #FFFFFF; border-color: var(--peya-dark); }
+
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px;
+      font-size: 14px; margin-top: 5px; margin-bottom: 11px; font-family: inherit; background: #FFFFFF; color: var(--peya-dark);
+    }
+    label { font-size: 12px; font-weight: 800; color: var(--peya-dark); display: block; }
+    .prod-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+    .prod-row:last-child { border-bottom: none; }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .qty-btn { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--peya-red); background: #FFFFFF; color: var(--peya-red); font-weight: 900; cursor: pointer; }
+    #map, #enc-map { height: 220px; width: 100%; border-radius: 14px; border: 1px solid var(--border); margin-top: 8px; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #FFFFFF; border-top: 1px solid var(--border); display: flex; z-index: 600; }
+    .nav-btn { flex: 1; padding: 10px 4px; border: none; background: transparent; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .nav-btn.active { color: var(--peya-red); border-top: 3px solid var(--peya-red); }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .alert-err { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; padding: 10px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .alert-ok { background: #DCFCE7; color: var(--ok); border: 1px solid #BBF7D0; padding: 10px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 12px; }
+    .role-chip { background: var(--peya-dark); color: #FFFFFF; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .wallet-box { background: linear-gradient(135deg, #100424 0%, #2A124C 100%); color: #FFFFFF; border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(16, 4, 36, 0.65); z-index: 900; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-card { background: #FFFFFF; border-radius: 20px; width: 100%; max-width: 420px; padding: 20px; box-shadow: 0 18px 40px rgba(16, 4, 36, 0.35); max-height: 90vh; overflow-y: auto; }
+    .gsi-wrap { display: flex; justify-content: center; margin: 10px 0; min-height: 44px; }
+    .dev-box { border: 2px dashed var(--peya-dark); background: #F9F9FC; border-radius: 14px; padding: 12px; margin-top: 12px; }
+    .club-bar-bg { background: #E6E6EB; border-radius: 999px; height: 8px; overflow: hidden; margin: 6px 0; }
+    .club-bar-fill { background: linear-gradient(90deg, var(--peya-red), var(--peya-yellow)); height: 100%; border-radius: 999px; transition: width 0.3s; }
+    .star-btn { border: 1px solid var(--border); background: #FFFDF0; border-radius: 8px; padding: 4px 8px; font-size: 13px; cursor: pointer; }
+    .showcase-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 12px; scroll-snap-type: x mandatory; }
+    .showcase-card {
+      min-width: 172px; max-width: 172px; background: #FFFFFF; border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden; flex-shrink: 0; cursor: pointer; scroll-snap-align: start;
+      box-shadow: 0 3px 10px rgba(16, 4, 36, 0.06); transition: transform 0.15s ease;
+    }
+    .showcase-card:active { transform: scale(0.97); }
+    .showcase-img-wrap { position: relative; height: 108px; background: linear-gradient(135deg, #FFF0F2 0%, #FFE4B5 100%); display: flex; align-items: center; justify-content: center; font-size: 40px; }
+    .showcase-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .showcase-disc { position: absolute; top: 8px; left: 8px; background: var(--peya-red); color: #FFFFFF; font-size: 10px; font-weight: 900; padding: 3px 7px; border-radius: 999px; }
+    .showcase-top { position: absolute; top: 8px; right: 8px; background: var(--peya-yellow); color: var(--peya-dark); font-size: 10px; font-weight: 900; padding: 3px 7px; border-radius: 999px; }
+    .showcase-body { padding: 10px; }
+    .showcase-title { font-size: 13px; font-weight: 800; line-height: 1.25; margin-bottom: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .floating-cart {
+      position: fixed; bottom: 68px; left: 16px; right: 16px; max-width: 688px; margin: 0 auto;
+      background: var(--peya-red); color: #FFFFFF; border-radius: 16px; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; z-index: 590;
+      box-shadow: 0 8px 24px rgba(245, 47, 65, 0.35); cursor: pointer;
+    }
+    .opt-chip {
+      border: 1px solid var(--border); background: #FFFFFF; color: var(--peya-dark);
+      border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; margin: 4px 6px 4px 0;
+    }
+    .opt-chip.active { border-color: var(--peya-red); background: #FFF0F2; color: var(--peya-red); }
   </style>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-  <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbwp-xXDvW0L7a6QqEJPDv-qBDz4H8KhfP2C6aME8lQzgrNa0H7s6JeK9T5cHAOcgfupZA/exec" allow="geolocation; camera; identity-credentials-get"></iframe>
 
-  <div id="gsi-overlay">
-    <div class="gsi-card">
-      <h3 style="margin:0 0 6px;color:#100424;">🔐 Ingresar con Google</h3>
-      <p style="margin:0 0 14px;font-size:13px;color:#666270;">Usa tu cuenta de Google para continuar con tu pedido en PideYa.</p>
-      <div id="parent-gsi-btn" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="gsi-close" id="btn-close-parent-gsi">Cancelar</button>
+  <header class="top-header">
+    <div class="header-row">
+      <div class="brand" id="brand-home">
+        <div class="logo-badge" title="PideYa · Rápido y Seguro">
+          <img id="ui-logo-img" class="logo-img hidden" alt="Logo">
+          <svg id="ui-logo-svg" width="24" height="24" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="4" y="11" width="16" height="14" rx="4" fill="#100424"/>
+            <path d="M8 11V8C8 5.79086 9.79086 4 12 4C14.2091 4 16 5.79086 16 8V11" stroke="#100424" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M12.5 14L9.5 18.5H12L11.2 22L15 17.2H12.3L12.5 14Z" fill="#FFD100"/>
+            <path d="M23.5 5L19.5 12H22.5L20.5 19L26.5 10.5H23.2L23.5 5Z" fill="#100424" stroke="#FFD100" stroke-width="0.9"/>
+          </svg>
+          <span class="logo-wordmark" id="ui-brand-name">PideYa</span>
+        </div>
+        <span class="brand-pill" id="ui-brand-badge">Playas</span>
+      </div>
+      <button type="button" class="addr-pill" id="header-user-pill">📍 Playas · Entrar</button>
+    </div>
+    <input type="text" class="search-box" id="search-input" placeholder="🔍 Busca encebollado, ceviche, El Caribe, farmacia...">
+  </header>
+
+  <main class="container">
+    <div id="global-status" class="alert-err hidden"></div>
+
+    <!-- 1. INICIO -->
+    <section id="view-inicio">
+      <div class="cats-scroll" id="cats-bar">
+        <button type="button" class="cat-chip active" data-cat="TODOS">Todos</button>
+        <button type="button" class="cat-chip" data-cat="DESTACADOS">⭐ Destacados</button>
+        <button type="button" class="cat-chip" data-cat="OFERTAS">🔥 En Oferta</button>
+        <button type="button" class="cat-chip" data-cat="ENCEBOLLADO">🍲 Encebollado</button>
+        <button type="button" class="cat-chip" data-cat="CEVICHE">🍤 Ceviche</button>
+        <button type="button" class="cat-chip" data-cat="ENVIO_BARATO">🛺 Envío ≤ $1.25</button>
+        <button type="button" class="cat-chip" data-cat="Mariscos">🐟 Mariscos</button>
+        <button type="button" class="cat-chip" data-cat="Farmacia">💊 Farmacia</button>
+        <button type="button" class="cat-chip" data-cat="Comida">🍔 Comida Rápida</button>
+      </div>
+
+      <div id="reorder-box" class="hidden"></div>
+      <div id="showcase-section" style="margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:16px;">🔥 Destacados y Ofertas Hoy</strong>
+          <span class="muted" style="font-size:12px;">Toca para pedir</span>
+        </div>
+        <div class="showcase-scroll" id="showcase-productos"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:16px;">Comercios locales verificados</strong>
+        <span class="muted" id="count-negocios">0 disponibles</span>
+      </div>
+      <div id="lista-negocios"></div>
+
+      <div class="promo-banner">
+        <div>
+          <strong style="font-size:15px;" id="ui-banner-title">🛒 Compras en el Tuti · 🛺 Tricimotos</strong><br>
+          <span style="font-size:12px;" id="ui-banner-sub">Shopper Tuti ($5) o mandados directos desde $1.25.</span>
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" id="btn-go-encomiendas">Pedir ahora</button>
+      </div>
+
+      <div id="promos-strip"></div>
+    </section>
+
+    <!-- 2. CATÁLOGO & CHECKOUT -->
+    <section id="view-catalogo" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-back-inicio">← Volver a comercios</button>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="btn-clear-cart">🗑 Vaciar carrito</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <h3 id="biz-nombre" style="margin:0;">Negocio</h3>
+            <p class="muted" id="biz-meta" style="margin:4px 0 0;"></p>
+          </div>
+          <span class="badge badge-yellow">Comisión 5%</span>
+        </div>
+        <div id="lista-productos" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Confirmar pedido</h3>
+        <label>Tu nombre</label>
+        <input type="text" id="cli-nombre" placeholder="Ej. María Mendoza">
+        <label>Tu WhatsApp</label>
+        <input type="tel" id="cli-tel" placeholder="099XXXXXXX">
+        <label>Dirección exacta en Playas</label>
+        <input type="text" id="cli-dir" placeholder="Ej. Barrio Las Palmeras">
+
+        <label>Hora de entrega (o programar pedido si está cerrado)</label>
+        <select id="cli-schedule">
+          <option value="AHORA">⚡ Lo antes posible</option>
+          <option value="Hoy 12:00 - 13:00">🕒 Programar: Hoy 12:00 - 13:00</option>
+          <option value="Hoy 15:00 - 16:00">🕒 Programar: Hoy 15:00 - 16:00</option>
+          <option value="Hoy 19:00 - 20:00">🕒 Programar: Hoy 19:00 - 20:00</option>
+          <option value="Mañana 09:00 - 10:00">🕒 Programar: Mañana 09:00 - 10:00</option>
+        </select>
+
+        <label>Cupón de descuento (opcional · prueba PLAYAS10)</label>
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <input type="text" id="cli-cupon" placeholder="Código (ej. PLAYAS10)" style="margin:0;text-transform:uppercase;">
+          <button type="button" class="btn btn-dark btn-sm" id="btn-apply-cupon">Aplicar</button>
+        </div>
+
+        <label>Método de pago</label>
+        <div class="pay-grid" id="cli-pay-grid">
+          <button type="button" class="pay-btn active" data-pay="Deuna"><span>💜</span><span>Deuna</span></button>
+          <button type="button" class="pay-btn" data-pay="Efectivo"><span>💵</span><span>Efectivo</span></button>
+          <button type="button" class="pay-btn" data-pay="Transferencia"><span>🏦</span><span>Transferencia</span></button>
+        </div>
+        <div id="cli-pay-info" class="pay-info-box"></div>
+
+        <div style="background:#FFF0F2;padding:12px;border-radius:12px;margin-bottom:12px;font-size:13px;" id="resumen-totales">
+          Agrega productos para calcular el total.
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-confirmar">Confirmar Pedido en PideYa</button>
+      </div>
+    </section>
+
+    <!-- 3. TUTI & ENCOMIENDAS TRICIMOTO -->
+    <section id="view-encomiendas" class="hidden">
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn btn-primary btn-sm" id="subtab-tuti" style="flex:1;">🛒 Compras en Tuti</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="subtab-mandado" style="flex:1;">🛺 Encomienda Tricimoto</button>
+      </div>
+
+      <div id="box-tuti" class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <h3 style="margin:0;">🛒 Compras en el Tuti</h3>
+          <span class="badge badge-yellow" id="tuti-nivel-badge">Nivel 1 · Tope $25</span>
+        </div>
+        <p class="muted" style="margin:0 0 10px;">Un comprador dedicado realiza tu lista en Tuti ($5.00 servicio) y una tricimoto verificada te lo lleva a casa.</p>
+        <label>Tu lista de compras del Tuti</label>
+        <textarea id="tuti-lista" rows="3" placeholder="Ej. 2 fundas de arroz, 1 aceite, 1 leche, 1 papel higiénico"></textarea>
+        <label>Presupuesto estimado de compras (USD)</label>
+        <input type="number" id="tuti-est" step="0.50" value="15.00">
+        <label>Tu WhatsApp</label>
+        <input type="tel" id="tuti-tel" placeholder="099XXXXXXX">
+        <label>Dirección de entrega en Playas</label>
+        <input type="text" id="tuti-dir" placeholder="Ej. Ciudadela Bellavista">
+        <label>Envío en Tricimoto (USD)</label>
+        <input type="number" id="tuti-envio" step="0.25" value="1.50">
+        <label>Método de pago</label>
+        <div class="pay-grid" id="tuti-pay-grid">
+          <button type="button" class="pay-btn active" data-pay="Deuna"><span>💜</span><span>Deuna</span></button>
+          <button type="button" class="pay-btn" data-pay="Efectivo"><span>💵</span><span>Efectivo</span></button>
+          <button type="button" class="pay-btn" data-pay="Transferencia"><span>🏦</span><span>Transferencia</span></button>
+        </div>
+        <div id="tuti-pay-info" class="pay-info-box"></div>
+        <button type="button" class="btn btn-primary btn-block" id="btn-crear-tuti">Solicitar Compra en Tuti (+$5 Shopper)</button>
+      </div>
+
+      <div id="box-mandado" class="hidden">
+        <div class="card">
+          <h3 style="margin:0 0 4px;">🛺 Encomiendas y Mandados</h3>
+          <p class="muted" style="margin:0 0 10px;">Marca recogida y entrega en el mapa para calcular km y tarifa.</p>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-pin-origen" style="flex:1;">1. Recogida</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-pin-destino" style="flex:1;">2. Entrega</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-gps-enc">📍 Mi GPS</button>
+          </div>
+          <div id="enc-map"></div>
+          <div style="background:#FFFDF0;border:1px solid var(--peya-yellow);padding:10px;border-radius:12px;margin-top:10px;font-size:13px;" id="enc-dist-box">
+            Toca el mapa para fijar recogida y entrega.
+          </div>
+        </div>
+        <div class="card">
+          <label>Tipo de servicio</label>
+          <select id="enc-tipo">
+            <option value="Mandado / Compras">Mandado / Compras rápidas</option>
+            <option value="Encomienda / Paquete">Encomienda / Paquete</option>
+            <option value="Trámite / Documentos">Documentos o llaves</option>
+          </select>
+          <label>¿Dónde recoge?</label>
+          <input type="text" id="enc-origen" placeholder="Ej. Mercado Central de Playas">
+          <label>¿Dónde entrega?</label>
+          <input type="text" id="enc-destino" placeholder="Ej. Barrio Central">
+          <label>Detalle del encargo</label>
+          <textarea id="enc-desc" rows="2" placeholder="Qué debe retirar o entregar"></textarea>
+          <label>Tu nombre</label>
+          <input type="text" id="enc-nombre" placeholder="Tu nombre">
+          <label>Tu WhatsApp</label>
+          <input type="tel" id="enc-tel" placeholder="099XXXXXXX">
+          <label>Método de pago</label>
+          <div class="pay-grid" id="enc-pay-grid">
+            <button type="button" class="pay-btn active" data-pay="Deuna"><span>💜</span><span>Deuna</span></button>
+            <button type="button" class="pay-btn" data-pay="Efectivo"><span>💵</span><span>Efectivo</span></button>
+            <button type="button" class="pay-btn" data-pay="Transferencia"><span>🏦</span><span>Transferencia</span></button>
+          </div>
+          <div id="enc-pay-info" class="pay-info-box"></div>
+          <label>Tarifa sugerida (USD)</label>
+          <input type="number" id="enc-tarifa" step="0.25" value="1.50">
+          <button type="button" class="btn btn-primary btn-block" id="btn-crear-encomienda">Solicitar Tricimoto Verificada</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PEDIDOS, TRACKING & RECLAMOS -->
+    <section id="view-tracking" class="hidden">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">Seguimiento en vivo</h3>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="track-order-input" placeholder="Código (ej. ORD-1001 o TUT-1002)" style="margin:0;">
+          <button type="button" class="btn btn-primary" id="btn-buscar-orden">Buscar</button>
+        </div>
+        <div id="track-info" style="margin-top:12px;"></div>
+        <div id="track-wa-box" class="hidden" style="margin-top:10px;"></div>
+        <div id="map" class="hidden"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;">Mis pedidos / Gestión</h3>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-yellow btn-sm" id="btn-enable-alerts">🔔 Alertas</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-orders">Actualizar</button>
+          </div>
+        </div>
+        <div id="lista-pedidos-gestion" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 4px;">⚠️ Reclamo por producto dañado</h3>
+        <p class="muted" style="margin:0 0 10px;">Sube fotos o video corto como evidencia. PideYa devuelve tu dinero y penaliza al local responsable.</p>
+        <label>Código del pedido</label>
+        <input type="text" id="claim-order-id" placeholder="Ej. ORD-1001">
+        <label>Motivo</label>
+        <select id="claim-motivo">
+          <option value="Comida dañada / derramada">Comida dañada / derramada</option>
+          <option value="Pedido incompleto">Pedido incompleto</option>
+          <option value="Mal estado / higiene">Mal estado / higiene</option>
+        </select>
+        <label>Descripción</label>
+        <textarea id="claim-desc" rows="2" placeholder="Describe qué ocurrió"></textarea>
+        <label>Evidencia (varias fotos o video corto)</label>
+        <input type="file" id="claim-files" multiple accept="image/*,video/*">
+        <button type="button" class="btn btn-dark btn-block" id="btn-send-claim">Enviar Reclamo con Evidencia</button>
+      </div>
+    </section>
+
+    <!-- 5. PERFIL, LOGIN GOOGLE / OTP, PORTAL NEGOCIOS & ADMIN/DEV -->
+    <section id="view-perfil" class="hidden">
+      <div id="auth-box" class="card">
+        <h3 style="margin:0 0 4px;">🔐 Ingresa a PideYa</h3>
+        <p class="muted" style="margin:0 0 10px;">Inicia sesión con Google o entra con tu cuenta de comercio/repartidor/admin.</p>
+
+        <div id="gsi-btn-perfil" class="gsi-wrap"></div>
+        <div id="gsi-hint-perfil" class="muted hidden" style="font-size:11px;text-align:center;margin-bottom:10px;">
+          Para activar el botón de Google, el Admin debe guardar el <strong>Google Client ID</strong> en su panel.
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <button type="button" class="btn btn-primary btn-sm" id="tab-login" style="flex:1;">Correo / PIN</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="tab-register" style="flex:1;">Registrar Negocio/Rider</button>
+        </div>
+
+        <div id="form-login">
+          <label>Correo o teléfono</label>
+          <input type="text" id="login-key" placeholder="admin@pideya.ec">
+          <label>PIN (4 dígitos)</label>
+          <input type="password" id="login-pin" placeholder="1234">
+          <button type="button" class="btn btn-primary btn-block" id="btn-do-login">Entrar a mi perfil</button>
+          <div style="margin-top:10px;background:#FFFDF0;border:1px solid var(--peya-yellow);padding:10px;border-radius:10px;font-size:12px;">
+            <strong>Cuentas demo (PIN 1234):</strong><br>
+            • Admin: <code>admin@pideya.ec</code> · Comercio: <code>elcaribe@pideya.ec</code><br>
+            • Tricimoto: <code>carlos.tricimoto@pideya.ec</code> · Tuti: <code>tuti@pideya.ec</code>
+          </div>
+        </div>
+
+        <div id="form-register" class="hidden">
+          <label>Rol en PideYa</label>
+          <select id="reg-rol">
+            <option value="CLIENTE">Cliente (Pedidos y Promos)</option>
+            <option value="COMERCIO">Negocio (RIMPE / Facturas)</option>
+            <option value="TRICIMOTO">Repartidor Tricimoto</option>
+            <option value="SHOPPER_TUTI">Comprador Tuti</option>
+          </select>
+          <label>Nombre completo</label>
+          <input type="text" id="reg-nombre" placeholder="Tu nombre y apellido">
+          <label>Teléfono WhatsApp</label>
+          <input type="tel" id="reg-tel" placeholder="099XXXXXXX">
+          <label>Correo electrónico</label>
+          <div style="display:flex;gap:6px;">
+            <input type="email" id="reg-email" placeholder="tucorreo@gmail.com" style="margin-bottom:0;">
+            <button type="button" class="btn btn-dark btn-sm" id="btn-send-otp" style="margin-top:5px;">Enviar código</button>
+          </div>
+          <label style="margin-top:8px;">Código de verificación enviado a tu correo</label>
+          <input type="text" id="reg-otp" placeholder="6 dígitos">
+          <label>PIN de acceso (4 dígitos)</label>
+          <input type="password" id="reg-pin" value="1234">
+          <label>Dirección habitual en Playas</label>
+          <input type="text" id="reg-dir" placeholder="Ej. Barrio Central, Playas">
+
+          <div id="reg-extra-colab" class="hidden" style="background:#F9F9FC;padding:10px;border-radius:12px;margin-bottom:10px;">
+            <label>Número de Cédula</label>
+            <input type="text" id="reg-cedula" placeholder="09XXXXXXXX">
+            <label>Cuenta bancaria</label>
+            <input type="text" id="reg-cuenta" placeholder="Banco + Tipo + Número">
+            <div id="reg-extra-comercio" class="hidden">
+              <label>Nombre del Negocio</label>
+              <input type="text" id="reg-neg-nombre" placeholder="Ej. Cevichería La Costa">
+              <label>Régimen SRI</label>
+              <select id="reg-sri">
+                <option value="RIMPE Negocio Popular (Nota de venta)">RIMPE Negocio Popular (Nota de venta autorizada)</option>
+                <option value="RIMPE Emprendedor / Factura Electrónica">RIMPE Emprendedor / Factura Electrónica</option>
+              </select>
+            </div>
+            <div id="reg-extra-tri" class="hidden">
+              <label>Unidad / Placa / Cooperativa</label>
+              <input type="text" id="reg-placa" placeholder="Tricimoto #08 · Coop. Playas">
+            </div>
+            <label>Foto de Cédula o Nota de Venta RIMPE</label>
+            <input type="file" id="reg-doc-file" accept="image/*,.pdf">
+            <label>Foto del propietario o repartidor</label>
+            <input type="file" id="reg-foto-file" accept="image/*">
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" id="btn-do-register">Verificar y Registrarme</button>
+        </div>
+      </div>
+
+      <div id="profile-box" class="hidden">
+        <div class="wallet-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <span style="font-size:12px;opacity:0.85;">Saldo disponible PideYa</span>
+              <div style="font-size:28px;font-weight:900;" id="prof-saldo">$0.00</div>
+            </div>
+            <span class="badge badge-yellow" id="prof-tuti-lvl">Nivel 1 Tuti ($25)</span>
+          </div>
+          <div style="margin-top:8px;">
+            <button type="button" class="btn btn-wa btn-sm" id="btn-share-ref">🎁 Invitar amigos (Cupón PLAYAS10)</button>
+          </div>
+          <div id="box-recarga-colab" class="hidden" style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.2);padding-top:10px;">
+            <strong style="font-size:13px;">Recargar saldo (Negocio / Repartidor / Shopper)</strong>
+            <div id="recarga-bank-info" style="font-size:12px;opacity:0.9;margin:4px 0 8px;"></div>
+            <input type="number" id="rec-monto" step="1" value="10.00" placeholder="Monto USD" style="margin-bottom:6px;">
+            <input type="text" id="rec-ref" placeholder="Nº comprobante / referencia" style="margin-bottom:6px;">
+            <input type="file" id="rec-file" accept="image/*" style="margin-bottom:8px;color:#fff;">
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-yellow btn-sm" id="btn-req-recharge" style="flex:1;">Registrar Recarga</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-wa-recharge" style="flex:1;">📲 Confirmar WhatsApp</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="club-pideya-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>🏆 Club PideYa</strong>
+            <span class="badge badge-yellow" id="club-pts-badge">0 pts</span>
+          </div>
+          <p class="muted" id="club-pts-msg" style="margin:4px 0;">Gana +10 pts por cada pedido entregado. Al llegar a 100 pts canjeas $2.00.</p>
+          <div class="club-bar-bg"><div class="club-bar-fill" id="club-pts-bar" style="width:0%;"></div></div>
+          <button type="button" class="btn btn-dark btn-sm btn-block" id="btn-redeem-pts" style="margin-top:6px;">🎁 Canjear 100 pts por Cupón $2.00</button>
+        </div>
+
+        <div class="card" id="plus-pideya-box" style="border-color:var(--peya-yellow);background:linear-gradient(135deg,#FFFDF0 0%,#FFF8D6 100%);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>⚡ PideYa Plus</strong>
+            <span class="badge badge-yellow" id="plus-status-badge">Inactivo</span>
+          </div>
+          <p class="muted" id="plus-status-msg" style="margin:4px 0 8px;">Envío GRATIS ilimitado en locales aliados por $4.99/mes.</p>
+          <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-activate-plus">⚡ Activar PideYa Plus ($4.99/mes)</button>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <h3 id="prof-title" style="margin:0;">Mi Perfil</h3>
+              <span class="role-chip" id="prof-rol">CLIENTE</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-logout">Cerrar sesión</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+          <label>Nombre</label>
+          <input type="text" id="prof-nombre">
+          <label>Teléfono</label>
+          <input type="tel" id="prof-tel">
+          <label>Dirección en Playas</label>
+          <input type="text" id="prof-dir">
+          <label>Cuenta bancaria</label>
+          <input type="text" id="prof-cuenta">
+          <button type="button" class="btn btn-dark btn-block" id="btn-save-profile">Guardar perfil</button>
+        </div>
+
+        <!-- PORTAL COMPLETO DE NEGOCIOS (VENTAS, CATÁLOGO, FOTOS, CUPONES) -->
+        <div id="panel-comercio" class="card hidden">
+          <h3 style="margin:0 0 8px;">🏪 Portal de Ventas y Catálogo</h3>
+          <label>Negocio seleccionado</label>
+          <select id="edit-prod-neg"></select>
+
+          <h4 style="margin:10px 0 6px;">1. Agregar producto con foto y oferta</h4>
+          <label>Nombre del plato o producto</label>
+          <input type="text" id="edit-prod-nombre" placeholder="Ej. Combo Ceviche + Cola">
+          <label>Descripción</label>
+          <input type="text" id="edit-prod-desc" placeholder="Incluye chifles y limón">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label>Precio oferta USD</label>
+              <input type="number" id="edit-prod-precio" step="0.25" value="3.50">
+            </div>
+            <div>
+              <label>Precio anterior (tachado)</label>
+              <input type="number" id="edit-prod-old" step="0.25" value="0">
+            </div>
+          </div>
+          <label>Foto del producto (subir o pegar URL)</label>
+          <input type="file" id="edit-prod-file" accept="image/*">
+          <input type="text" id="edit-prod-url" placeholder="O pega URL de imagen (opcional)">
+          <label>Tamaños / Extras (opcional)</label>
+          <input type="text" id="edit-prod-opciones" placeholder="Ej. Grande:+0.75, Extra Camarón:+1.25, Cola:+0.75">
+          <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <input type="checkbox" id="edit-prod-dest" style="width:auto;margin:0;"> Marcar como Producto Destacado (🔥)
+          </label>
+          <button type="button" class="btn btn-primary btn-block" id="btn-add-prod" style="margin-bottom:12px;">Guardar Producto en Catálogo</button>
+
+          <h4 style="margin:10px 0 6px;">2. Mis productos (activar/pausar stock)</h4>
+          <div id="biz-prod-list" style="margin-bottom:12px;"></div>
+
+          <h4 style="margin:10px 0 6px;">3. Promoción relámpago y Cupón</h4>
+          <input type="text" id="promo-titulo" placeholder="Ej. 2x1 Cevichifles de 15:00 a 17:00">
+          <input type="number" id="promo-precio" step="0.25" value="3.00" placeholder="Precio promo">
+          <button type="button" class="btn btn-yellow btn-block" id="btn-add-promo" style="margin-bottom:10px;">Publicar Promoción</button>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="text" id="cup-code" placeholder="Cupón (ej. CARIBE15)">
+            <input type="number" id="cup-pct" placeholder="% Desc. (ej. 15)" value="10">
+          </div>
+          <button type="button" class="btn btn-dark btn-block btn-sm" id="btn-add-cupon" style="margin-bottom:12px;">Crear Cupón de Descuento</button>
+
+          <h4 style="margin:10px 0 6px;">4. Liquidación Semanal y Reporte SRI (RIMPE)</h4>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-calc-settlement" style="flex:1;">📊 Calcular 7 días</button>
+            <button type="button" class="btn btn-dark btn-sm" id="btn-download-sri" style="flex:1;">⬇️ Descargar CSV SRI</button>
+          </div>
+          <div id="settlement-result" class="pay-info-box hidden"></div>
+        </div>
+
+        <!-- PANEL ADMIN: ACCESO TOTAL + MODO DEV CON PIN 4 DÍGITOS -->
+        <div id="panel-admin" class="card hidden">
+          <h3 style="margin:0 0 8px;">⚙️ Panel Administrador Total</h3>
+          <label>Número Deuna oficial</label>
+          <input type="text" id="cfg-deuna">
+          <label>Cuenta Bancaria oficial</label>
+          <input type="text" id="cfg-banco">
+          <label>WhatsApp confirmación recargas</label>
+          <input type="text" id="cfg-wa">
+          <label>Tarifa dinámica tricimotos (Clima / Feriado)</label>
+          <select id="cfg-surge">
+            <option value="1.0">1.0x · Tarifa Normal</option>
+            <option value="1.25">1.25x · Lluvia en Playas</option>
+            <option value="1.35">1.35x · Feriado / Alta Demanda</option>
+          </select>
+          <label>Google OAuth Client ID</label>
+          <input type="text" id="cfg-google-id" placeholder="1234567890-xxxx.apps.googleusercontent.com">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label>Telegram Bot Token (opc.)</label><input type="text" id="cfg-tg-token" placeholder="123456:ABC..."></div>
+            <div><label>Telegram Chat ID (opc.)</label><input type="text" id="cfg-tg-chat" placeholder="-100123456789"></div>
+          </div>
+          <button type="button" class="btn btn-dark btn-block" id="btn-save-cfg" style="margin-bottom:12px;">Guardar datos en vivo</button>
+
+          <h4 style="margin:10px 0 6px;">Control de Negocios (Destacar / Activar)</h4>
+          <div id="admin-businesses" style="margin-bottom:12px;"></div>
+
+          <h4 style="margin:10px 0 6px;">Recargas pendientes por aprobar</h4>
+          <div id="admin-recharges" style="margin-bottom:12px;"></div>
+
+          <h4 style="margin:10px 0 6px;">Reclamos abiertos con evidencia</h4>
+          <div id="admin-claims" style="margin-bottom:12px;"></div>
+
+          <!-- MODO DEV PROTEGIDO POR PIN DE 4 DÍGITOS -->
+          <div class="dev-box">
+            <h4 style="margin:0 0 6px;">🛠️ Modo Dev · Logo y Botones Editables</h4>
+            <div id="dev-lock-box">
+              <p class="muted" style="margin:0 0 6px;">Ingresa el PIN Dev de 4 dígitos (por defecto: <code>2026</code>) para editar logo, colores y botones:</p>
+              <div style="display:flex;gap:8px;">
+                <input type="password" id="dev-pin-input" maxlength="4" placeholder="PIN 4 dígitos" style="margin:0;">
+                <button type="button" class="btn btn-dark btn-sm" id="btn-unlock-dev">Desbloquear</button>
+              </div>
+            </div>
+            <div id="dev-panel-body" class="hidden">
+              <label>Subir nuevo Logo (PNG/SVG)</label>
+              <input type="file" id="dev-logo-file" accept="image/*">
+              <label>O URL de Logo (vacío = SVG PideYa)</label>
+              <input type="text" id="dev-logo-url">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Nombre Marca</label><input type="text" id="dev-brand-name"></div>
+                <div><label>Badge Ciudad</label><input type="text" id="dev-brand-badge"></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div><label>Color Primario</label><input type="color" id="dev-primary-color" style="height:42px;padding:4px;"></div>
+                <div><label>Color Acento</label><input type="color" id="dev-accent-color" style="height:42px;padding:4px;"></div>
+              </div>
+              <label>Título Banner Principal</label>
+              <input type="text" id="dev-banner-title">
+              <label>Subtítulo Banner</label>
+              <input type="text" id="dev-banner-sub">
+              <label>Botón Banner</label>
+              <input type="text" id="dev-btn-banner">
+              <label>Botón Confirmar Pedido</label>
+              <input type="text" id="dev-btn-confirm">
+              <label>Botón Compras Tuti</label>
+              <input type="text" id="dev-btn-tuti">
+              <label>Botón Encomiendas</label>
+              <input type="text" id="dev-btn-enc">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                <div><label>Tab 1</label><input type="text" id="dev-nav-inicio"></div>
+                <div><label>Tab 2</label><input type="text" id="dev-nav-tuti"></div>
+                <div><label>Tab 3</label><input type="text" id="dev-nav-catalogo"></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <div><label>Tab 4</label><input type="text" id="dev-nav-pedidos"></div>
+                <div><label>Tab 5</label><input type="text" id="dev-nav-perfil"></div>
+              </div>
+              <label>Cambiar PIN Dev (4 dígitos)</label>
+              <input type="password" id="dev-new-pin" maxlength="4" placeholder="Ej. 2026">
+              <button type="button" class="btn btn-primary btn-block" id="btn-save-dev">Guardar Cambios Dev en Vivo</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL TRICIMOTO GPS -->
+        <div id="panel-tricimoto" class="card hidden">
+          <h3 style="margin:0 0 8px;">📡 Transmitir GPS de Tricimoto</h3>
+          <label>Código del pedido en curso</label>
+          <input type="text" id="driver-order-id" placeholder="ORD-1001">
+          <label>Tu unidad</label>
+          <select id="driver-select"></select>
+          <button type="button" class="btn btn-primary btn-block" id="btn-gps-driver">▶ Iniciar transmisión GPS</button>
+          <p class="muted" id="driver-gps-msg" style="margin:8px 0 0;"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL RÁPIDO DE LOGIN JUSTO AL CONFIRMAR PEDIDO -->
+  <div id="login-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 style="margin:0;">🔐 Inicia sesión para enviar tu pedido</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-modal">✕</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">Tu carrito y dirección están guardados. Ingresa rápido con Google para verificar tu pedido:</p>
+
+      <div id="gsi-btn-modal" class="gsi-wrap"></div>
+      <div id="gsi-hint-modal" class="alert-err hidden" style="margin-bottom:10px;">
+        <span>El botón de Google requiere configurar el <strong>Google Client ID</strong> en el Panel Admin. Usa tu correo o PIN mientras tanto:</span>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+      <label>Correo o teléfono registrado</label>
+      <input type="text" id="modal-login-key" placeholder="tucorreo@gmail.com">
+      <label>PIN (4 dígitos)</label>
+      <input type="password" id="modal-login-pin" placeholder="1234">
+      <button type="button" class="btn btn-primary btn-block" id="btn-modal-login" style="margin-bottom:8px;">Entrar y Enviar Pedido</button>
+      <button type="button" class="btn btn-secondary btn-block btn-sm" id="btn-modal-go-register">¿Primera vez? Registrarme con mi correo</button>
     </div>
   </div>
 
-  <script>
-    var GOOGLE_CLIENT_ID = "516065405749-kcattipdnlkg7tt1kbb4q6kgqcgol296.apps.googleusercontent.com";
-    var gsiInited = false;
+  <!-- MODAL INTERACTIVO DE PRODUCTO -->
+  <div id="prod-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="padding:0;overflow:hidden;">
+      <div id="pm-hero" style="position:relative;height:180px;background:linear-gradient(135deg,#FFF0F2 0%,#FFE4B5 100%);display:flex;align-items:center;justify-content:center;font-size:64px;">
+        <img id="pm-img" class="hidden" style="width:100%;height:100%;object-fit:cover;" alt="Producto">
+        <span id="pm-emoji">🍽️</span>
+        <button type="button" id="btn-close-prod-modal" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:999px;border:none;background:rgba(16,4,36,0.75);color:#fff;font-weight:900;cursor:pointer;">✕</button>
+        <span id="pm-badge" class="badge badge-yellow hidden" style="position:absolute;top:12px;left:12px;">🔥 Top</span>
+      </div>
+      <div style="padding:18px;">
+        <div class="muted" id="pm-biz" style="font-size:12px;font-weight:700;"></div>
+        <h3 id="pm-title" style="margin:2px 0 6px;">Producto</h3>
+        <p class="muted" id="pm-desc" style="margin:0 0 10px;font-size:13px;"></p>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px;">
+          <span id="pm-old" class="old-price hidden"></span>
+          <strong id="pm-price" style="font-size:20px;color:var(--peya-red);">$0.00</strong>
+        </div>
+        <div id="pm-options-wrap" class="hidden" style="margin-bottom:10px;">
+          <label>Tamaños y extras (recargo automático)</label>
+          <div id="pm-options"></div>
+        </div>
+        <label>Notas para el local (opcional)</label>
+        <input type="text" id="pm-nota" placeholder="Ej. Sin cebolla, extra limón, chifles aparte">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;">
+          <div class="qty-ctrl">
+            <button type="button" class="qty-btn" id="pm-dec">-</button>
+            <strong id="pm-qty" style="min-width:20px;text-align:center;">1</strong>
+            <button type="button" class="qty-btn" id="pm-inc">+</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="pm-add-btn" style="flex:1;">Agregar · $0.00</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm btn-block" id="pm-go-biz" style="margin-top:10px;">Ver menú completo del local →</button>
+      </div>
+    </div>
+  </div>
 
-    function openParentGsi() {
-      var overlay = document.getElementById('gsi-overlay');
-      overlay.classList.add('open');
-      if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-        if (!gsiInited) {
-          google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: function(resp) {
-              overlay.classList.remove('open');
-              if (resp && resp.credential) {
-                document.getElementById('app-frame').contentWindow.postMessage({
-                  type: 'PIDEYA_GOOGLE_TOKEN',
-                  credential: resp.credential
-                }, '*');
-              }
+  <div id="floating-cart-bar" class="floating-cart hidden">
+    <div>
+      <strong id="fc-summary">🛍️ 0 productos · $0.00</strong>
+      <div id="fc-biz" style="font-size:11px;opacity:0.9;">Toca para finalizar pedido</div>
+    </div>
+    <span class="btn btn-yellow btn-sm">Ir a pagar →</span>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" data-tab="inicio"><span>🏠</span><span id="lbl-nav-inicio">Inicio</span></button>
+    <button type="button" class="nav-btn" data-tab="encomiendas"><span>🛒</span><span id="lbl-nav-tuti">Tuti/Envío</span></button>
+    <button type="button" class="nav-btn" data-tab="catalogo"><span>🛍️</span><span id="lbl-nav-catalogo">Catálogo</span></button>
+    <button type="button" class="nav-btn" data-tab="tracking"><span>📍</span><span id="lbl-nav-pedidos">Pedidos</span></button>
+    <button type="button" class="nav-btn" data-tab="perfil"><span>👤</span><span id="lbl-nav-perfil">Perfil</span></button>
+  </nav>
+
+  <script>
+    (function() {
+      var API_EXEC_URL = "https://script.google.com/macros/s/AKfycbwp-xXDvW0L7a6QqEJPDv-qBDz4H8KhfP2C6aME8lQzgrNa0H7s6JeK9T5cHAOcgfupZA/exec";
+      var INITIAL_BUSINESS_ID = "";
+      var INITIAL_ORDER_ID = "";
+      var INITIAL_MODE = "";
+      if (INITIAL_BUSINESS_ID.indexOf('<?=') !== -1) INITIAL_BUSINESS_ID = new URLSearchParams(location.search).get('negocio') || '';
+      if (INITIAL_ORDER_ID.indexOf('<?=') !== -1) INITIAL_ORDER_ID = new URLSearchParams(location.search).get('orden') || '';
+      if (INITIAL_MODE.indexOf('<?=') !== -1) INITIAL_MODE = new URLSearchParams(location.search).get('modo') || '';
+
+      var DEMO_FALLBACK = {
+        negocios: [
+          { id_negocio: 'NEG-001', nombre: 'El Caribe', categoria: 'Mariscos', zona: 'Malecón', direccion: 'Malecón de Playas, frente a rampas', whatsapp: '593999000111', horario: '08:00 - 18:00', destacado: 'SI', plus_aliado: 'SI', comision_pct: 0.05, costo_envio_base: 1.25, tiempo_est: '20-30 min' },
+          { id_negocio: 'NEG-002', nombre: 'Farmacia & Minimarket Central', categoria: 'Farmacia', zona: 'Centro', direccion: 'Av. Paquisha y 15 de Agosto', whatsapp: '593999000222', horario: '08:00 - 22:00', destacado: 'NO', plus_aliado: 'SI', comision_pct: 0.05, costo_envio_base: 1.25, tiempo_est: '15-25 min' }
+        ],
+        catalogo: [
+          { id_producto: 'PROD-001', id_negocio: 'NEG-001', nombre_producto: 'Cevichifle Pequeño', descripcion: 'Ceviche fresco de pescado con chifles crocantes', precio_usd: 1.75, precio_anterior: 2.25, destacado: 'SI', foto_url: '', opciones: 'Porción Grande:+0.75, Extra Chifles:+0.50, Cola 500ml:+0.75' },
+          { id_producto: 'PROD-002', id_negocio: 'NEG-001', nombre_producto: 'Cevichifle Grande', descripcion: 'Porción grande con chifles y limón', precio_usd: 2.50, precio_anterior: 0, destacado: 'SI', foto_url: '' },
+          { id_producto: 'PROD-003', id_negocio: 'NEG-001', nombre_producto: 'Ceviche de Camarón', descripcion: 'Camarón fresco con cebolla curtida', precio_usd: 3.50, precio_anterior: 4.00, destacado: 'SI', foto_url: '', opciones: 'Con Arroz:+0.75, Con Patacones:+1.00, Cola 500ml:+0.75' },
+          { id_producto: 'PROD-004', id_negocio: 'NEG-001', nombre_producto: 'Encebollado Tradicional', descripcion: 'Albacora, yuca suave y chifles', precio_usd: 2.50, precio_anterior: 0, destacado: 'NO', foto_url: '', opciones: 'Mixto (Camarón):+1.25, Pan/Chifle extra:+0.50' },
+          { id_producto: 'PROD-005', id_negocio: 'NEG-001', nombre_producto: 'Sánduche Caliente de Ceviche', descripcion: 'Pan crocante relleno de ceviche', precio_usd: 2.25, precio_anterior: 0, destacado: 'NO', foto_url: '' },
+          { id_producto: 'PROD-006', id_negocio: 'NEG-002', nombre_producto: 'Combo Hidratación + Bloqueador', descripcion: 'Agua 1L + Suero + Bloqueador', precio_usd: 4.50, precio_anterior: 5.50, destacado: 'SI', foto_url: '' }
+        ],
+        promos: [
+          { id_promo: 'PRM-001', id_negocio: 'NEG-001', nombre_negocio: 'El Caribe', titulo: '2x1 Cevichifle Pequeño', detalle: 'De 15:00 a 18:00 en PideYa', precio_promo: 3.00 }
+        ],
+        cupones: [
+          { codigo: 'PLAYAS10', id_negocio: 'TODOS', tipo_descuento: 'PCT', valor: 10, minimo_usd: 4.00, activo: 'SI' }
+        ],
+        tricimotos: [
+          { id_repartidor: 'TRI-001', nombre: 'Carlos Mite', unidad_placa: 'Tricimoto #14 · Coop. Villamil' },
+          { id_repartidor: 'TRI-002', nombre: 'Luis Tomalá', unidad_placa: 'Tricimoto #27 · Coop. Malecón' }
+        ],
+        config: {
+          deuna_numero: '9999999', deuna_titular: 'PideYa Playas',
+          banco_nombre: 'Banco Pichincha', banco_tipo: 'Ahorros', banco_cuenta: '2200982960',
+          banco_titular: 'PideYa Playas', banco_ruc: '999000111001', whatsapp_recargas: '593983159281',
+          google_client_id: '516065405749-kcattipdnlkg7tt1kbb4q6kgqcgol296.apps.googleusercontent.com', ui_brand_name: 'PideYa', ui_brand_badge: 'Playas',
+          ui_primary_color: '#F52F41', ui_accent_color: '#FFD100',
+          ui_banner_title: '🛒 Compras en el Tuti · 🛺 Tricimotos',
+          ui_banner_sub: 'Shopper Tuti ($5) o mandados directos desde $1.25.',
+          ui_btn_banner: 'Pedir ahora', ui_btn_confirm: 'Confirmar Pedido en PideYa',
+          ui_btn_tuti: 'Solicitar Compra en Tuti (+$5 Shopper)', ui_btn_enc: 'Solicitar Tricimoto Verificada',
+          ui_nav_inicio: 'Inicio', ui_nav_tuti: 'Tuti/Envío', ui_nav_catalogo: 'Catálogo',
+          ui_nav_pedidos: 'Pedidos', ui_nav_perfil: 'Perfil', tarifa_dinamica: '1.0'
+        }
+      };
+
+      var state = {
+        initialized: false, negocios: [], catalogo: [], promos: [], cupones: [], tricimotos: [],
+        config: DEMO_FALLBACK.config, catFiltro: 'TODOS', searchQuery: '', negocioActual: null, carrito: {},
+        cuponActivo: null, prodNotas: {}, modalProd: null, modalQty: 1, modalOpts: [], knownOrderIds: null, orderPollTimer: null, alertsEnabled: false, lastSettlement: null, cliPayMethod: 'Deuna', cliCashChange: 'Exacto',
+        encPayMethod: 'Deuna', encCashChange: 'Exacto', tutiPayMethod: 'Deuna', tutiCashChange: 'Exacto',
+        user: null, pendingOrderAction: null, gsiReady: false, devUnlocked: false,
+        cliLat: -2.6330, cliLng: -80.3880, encPinMode: 'origen', encOrigLat: null, encOrigLng: null, encDestLat: null, encDestLng: null,
+        encMap: null, encOrigMarker: null, encDestMarker: null, map: null, trackTimer: null
+      };
+
+      function showStatus(msg, isError) {
+        var el = document.getElementById('global-status');
+        if (!el) return;
+        el.className = isError ? 'alert-err' : 'alert-ok';
+        el.innerHTML = '<span>' + msg + '</span><button type="button" class="btn btn-secondary btn-sm" id="btn-close-status">✕</button>';
+        el.classList.remove('hidden');
+        var closeBtn = document.getElementById('btn-close-status');
+        if (closeBtn) closeBtn.onclick = function() { el.classList.add('hidden'); };
+      }
+
+      function runServer(fnName, args, onOk, onErr) {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          try {
+            var runner = google.script.run
+              .withSuccessHandler(function(res) { if (onOk) onOk(res); })
+              .withFailureHandler(function(err) {
+                showStatus('Aviso Sheets: ' + (err && err.message ? err.message : err), true);
+                if (onErr) onErr(err);
+              });
+            runner[fnName].apply(runner, args || []);
+          } catch (ex) { if (onErr) onErr(ex); }
+          return;
+        }
+        fetch(API_EXEC_URL, {
+          method: 'POST',
+          body: JSON.stringify({ fn: fnName, args: args || [] })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) { if (onOk) onOk(res); })
+        .catch(function(err) {
+          showStatus('Error de conexión: ' + (err && err.message ? err.message : err), true);
+          if (onErr) onErr(err);
+        });
+      }
+
+      function readFilesAsBase64(fileList, cb) {
+        var files = Array.prototype.slice.call(fileList || []);
+        if (!files.length) return cb([]);
+        var out = [], done = 0;
+        files.forEach(function(f, idx) {
+          var r = new FileReader();
+          r.onload = function() { out[idx] = { name: f.name, dataUrl: r.result }; done++; if (done === files.length) cb(out); };
+          r.readAsDataURL(f);
+        });
+      }
+
+      function applyUiConfig(cfg) {
+        if (!cfg) return;
+        var root = document.documentElement;
+        if (cfg.ui_primary_color) root.style.setProperty('--peya-red', cfg.ui_primary_color);
+        if (cfg.ui_accent_color) root.style.setProperty('--peya-yellow', cfg.ui_accent_color);
+        var setTxt = function(id, val) { var el = document.getElementById(id); if (el && val) el.textContent = val; };
+        setTxt('ui-brand-name', cfg.ui_brand_name);
+        setTxt('ui-brand-badge', cfg.ui_brand_badge);
+        setTxt('ui-banner-title', cfg.ui_banner_title);
+        setTxt('ui-banner-sub', cfg.ui_banner_sub);
+        setTxt('btn-go-encomiendas', cfg.ui_btn_banner);
+        setTxt('btn-confirmar', cfg.ui_btn_confirm);
+        setTxt('btn-crear-tuti', cfg.ui_btn_tuti);
+        setTxt('btn-crear-encomienda', cfg.ui_btn_enc);
+        setTxt('lbl-nav-inicio', cfg.ui_nav_inicio);
+        setTxt('lbl-nav-tuti', cfg.ui_nav_tuti);
+        setTxt('lbl-nav-catalogo', cfg.ui_nav_catalogo);
+        setTxt('lbl-nav-pedidos', cfg.ui_nav_pedidos);
+        setTxt('lbl-nav-perfil', cfg.ui_nav_perfil);
+
+        var imgEl = document.getElementById('ui-logo-img');
+        var svgEl = document.getElementById('ui-logo-svg');
+        if (cfg.ui_logo_url && String(cfg.ui_logo_url).trim()) {
+          if (imgEl) { imgEl.src = cfg.ui_logo_url; imgEl.classList.remove('hidden'); }
+          if (svgEl) svgEl.classList.add('hidden');
+        } else {
+          if (imgEl) imgEl.classList.add('hidden');
+          if (svgEl) svgEl.classList.remove('hidden');
+        }
+      }
+
+      function handleGoogleCredential(credential) {
+        if (!credential) return;
+        runServer('loginWithGoogle', [credential], function(res) {
+          if (!res || !res.ok) return alert(res ? res.error : 'Error con Google.');
+          applyUserSession(res.user);
+          closeLoginModalAndResume();
+        });
+      }
+
+      window.addEventListener('message', function(e) {
+        if (e.data && e.data.type === 'PIDEYA_GOOGLE_TOKEN' && e.data.credential) {
+          handleGoogleCredential(e.data.credential);
+        }
+      });
+
+      function initGoogleSignIn() {
+        var clientId = state.config && state.config.google_client_id ? String(state.config.google_client_id).trim().replace(/^https?:\/\//i, '') : '';
+        var hintP = document.getElementById('gsi-hint-perfil');
+        var hintM = document.getElementById('gsi-hint-modal');
+        if (hintP) hintP.classList.toggle('hidden', !!clientId);
+        if (hintM) hintM.classList.toggle('hidden', !!clientId);
+        if (!clientId) return;
+
+        // When running inside GitHub Pages PWA iframe, use top-level origin to prevent Error 400: origin_mismatch
+        if (window.self !== window.top) {
+          ['gsi-btn-perfil', 'gsi-btn-modal'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) {
+              el.innerHTML = '<button type="button" class="btn btn-dark btn-block" style="max-width:280px;border-radius:999px;" data-parent-gsi="1">G · Continuar con Google</button>';
             }
           });
-          gsiInited = true;
+          return;
         }
-        var btnBox = document.getElementById('parent-gsi-btn');
-        btnBox.innerHTML = '';
-        google.accounts.id.renderButton(btnBox, { theme: 'filled_black', size: 'large', text: 'continue_with', width: 280, shape: 'pill' });
+
+        if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) return;
+        try {
+          if (!state.gsiReady) {
+            google.accounts.id.initialize({
+              client_id: clientId,
+              callback: function(response) { handleGoogleCredential(response && response.credential); }
+            });
+            state.gsiReady = true;
+          }
+          ['gsi-btn-perfil', 'gsi-btn-modal'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) { el.innerHTML = ''; google.accounts.id.renderButton(el, { theme: 'filled_black', size: 'large', text: 'continue_with', width: 280, shape: 'pill' }); }
+          });
+        } catch (ex) {}
       }
-    }
 
-    window.addEventListener('message', function(e) {
-      if (e.data && e.data.type === 'PIDEYA_OPEN_GSI') {
-        if (e.data.clientId) GOOGLE_CLIENT_ID = e.data.clientId;
-        openParentGsi();
+      function openLoginModal(onAuthenticated) {
+        state.pendingOrderAction = onAuthenticated || null;
+        document.getElementById('login-modal').classList.remove('hidden');
+        initGoogleSignIn();
       }
-    });
 
-    document.getElementById('btn-close-parent-gsi').onclick = function() {
-      document.getElementById('gsi-overlay').classList.remove('open');
-    };
+      function closeLoginModalAndResume() {
+        document.getElementById('login-modal').classList.add('hidden');
+        if (state.user && typeof state.pendingOrderAction === 'function') {
+          var fn = state.pendingOrderAction; state.pendingOrderAction = null; fn();
+        }
+      }
 
-    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
+      function switchTab(tab) {
+        ['inicio', 'catalogo', 'encomiendas', 'tracking', 'perfil'].forEach(function(t) {
+          var sec = document.getElementById('view-' + t);
+          if (sec) sec.classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-btn').forEach(function(b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === tab);
+        });
+        if (tab === 'tracking') cargarPedidosGestion();
+        if (tab === 'perfil') {
+          initGoogleSignIn();
+          if (state.user && state.user.rol === 'ADMIN') cargarAdminPanels();
+        }
+      }
+
+      function renderPayBox(prefix) {
+        var method = prefix === 'cli' ? state.cliPayMethod : (prefix === 'tuti' ? state.tutiPayMethod : state.encPayMethod);
+        var change = prefix === 'cli' ? state.cliCashChange : (prefix === 'tuti' ? state.tutiCashChange : state.encCashChange);
+        var box = document.getElementById(prefix + '-pay-info');
+        if (!box) return;
+        var cfg = state.config || DEMO_FALLBACK.config;
+        if (method === 'Deuna') {
+          box.innerHTML = '<strong>💜 Paga rápido con Deuna!</strong><br>Número: <strong>' + cfg.deuna_numero + '</strong> (' + cfg.deuna_titular + ') ' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-copy="' + cfg.deuna_numero + '">📋 Copiar</button>';
+        } else if (method === 'Efectivo') {
+          var chips = ['Exacto', '$5', '$10', '$20'].map(function(c) {
+            return '<button type="button" class="chip-change ' + (change === c ? 'active' : '') + '" data-prefix="' + prefix + '" data-change="' + c + '">' + c + '</button>';
+          }).join('');
+          box.innerHTML = '<strong>💵 Efectivo al recibir</strong><br>Cambio para:<br>' + chips;
+        } else {
+          box.innerHTML = '<strong>🏦 Transferencia</strong><br>' + cfg.banco_nombre + ' (' + cfg.banco_tipo + '): <strong>' + cfg.banco_cuenta + '</strong> ' +
+            '<button type="button" class="btn btn-secondary btn-sm" data-copy="' + cfg.banco_cuenta + '">📋 Copiar</button><br>' +
+            '<span class="muted" style="font-size:11px;">Titular: ' + cfg.banco_titular + ' · RUC/CI: ' + cfg.banco_ruc + '</span>';
+        }
+      }
+
+      function renderPromos() {
+        var strip = document.getElementById('promos-strip');
+        if (!strip || !state.promos.length) return;
+        strip.innerHTML = state.promos.map(function(p) {
+          return '<div class="card promo-card" data-promo-neg="' + p.id_negocio + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+              '<strong>🔥 ' + p.titulo + ' (' + p.nombre_negocio + ')</strong>' +
+              '<span class="badge">$' + Number(p.precio_promo).toFixed(2) + '</span>' +
+            '</div>' +
+            '<div class="muted" style="font-size:12px;">' + p.detalle + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function isBusinessOpen(horario) {
+        var h = String(horario || '').trim();
+        if (!h || h.toLowerCase().indexOf('24') !== -1) return { open: true, label: '🟢 Abierto 24h' };
+        var m = h.match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+        if (!m) return { open: true, label: '🟢 Abierto' };
+        var now = new Date();
+        var curMin = now.getHours() * 60 + now.getMinutes();
+        var startMin = Number(m[1]) * 60 + Number(m[2]);
+        var endMin = Number(m[3]) * 60 + Number(m[4]);
+        var isOpen = endMin >= startMin ? (curMin >= startMin && curMin <= endMin) : (curMin >= startMin || curMin <= endMin);
+        return isOpen
+          ? { open: true, label: '🟢 Abierto' }
+          : { open: false, label: '🔴 Cerrado · Abre ' + m[1].padStart(2, '0') + ':' + m[2] };
+      }
+
+      function parseProductOptions(optStr) {
+        if (!optStr) return [];
+        return String(optStr).split(',').map(function(part) {
+          var s = part.trim();
+          if (!s) return null;
+          var idx = s.lastIndexOf(':');
+          if (idx === -1) return { name: s, price: 0 };
+          var n = s.slice(0, idx).trim();
+          var p = Number(s.slice(idx + 1).replace('+', '').trim() || 0);
+          return { name: n, price: isNaN(p) ? 0 : p };
+        }).filter(Boolean);
+      }
+
+      function playAlertBeep() {
+        try {
+          var Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          var ctx = new Ctx();
+          [880, 1174].forEach(function(freq, i) {
+            var osc = ctx.createOscillator(), gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.15);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.16);
+            osc.stop(ctx.currentTime + i * 0.16 + 0.16);
+          });
+        } catch (e) {}
+      }
+
+      function startOrderPolling() {
+        if (state.orderPollTimer) clearInterval(state.orderPollTimer);
+        if (!state.user || state.user.rol === 'CLIENTE') return;
+        function checkNew() {
+          runServer('getOrdersForUser', [state.user.id_usuario, state.user.rol], function(orders) {
+            if (!orders) return;
+            if (!state.knownOrderIds) {
+              state.knownOrderIds = {};
+              orders.forEach(function(o) { state.knownOrderIds[o.id_pedido] = true; });
+              return;
+            }
+            var nuevos = orders.filter(function(o) { return !state.knownOrderIds[o.id_pedido]; });
+            orders.forEach(function(o) { state.knownOrderIds[o.id_pedido] = true; });
+            if (nuevos.length) {
+              playAlertBeep();
+              showStatus('🔔 ¡Nuevo pedido entrante: ' + nuevos[0].id_pedido + ' ($' + Number(nuevos[0].total_usd).toFixed(2) + ')!', false);
+              if (state.alertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                try { new Notification('PideYa Playas · Nuevo Pedido', { body: nuevos[0].id_pedido + ' · ' + nuevos[0].detalle_productos }); } catch (ex) {}
+              }
+              cargarPedidosGestion();
+            }
+          });
+        }
+        checkNew();
+        state.orderPollTimer = setInterval(checkNew, 15000);
+      }
+
+      function getCategoryEmoji(cat) {
+        var c = String(cat || '').toLowerCase();
+        if (c.indexOf('marisco') !== -1 || c.indexOf('cevich') !== -1 || c.indexOf('sopa') !== -1) return '🍤';
+        if (c.indexOf('farmacia') !== -1 || c.indexOf('salud') !== -1) return '💊';
+        if (c.indexOf('combo') !== -1 || c.indexOf('hambur') !== -1) return '🍔';
+        return '🍽️';
+      }
+
+      function getCartEntries() {
+        var list = [];
+        Object.keys(state.carrito).forEach(function(key) {
+          var v = state.carrito[key];
+          if (typeof v === 'number') {
+            var p = state.catalogo.find(function(x) { return x.id_producto === key; });
+            if (p && v > 0) {
+              var biz = state.negocios.find(function(n) { return n.id_negocio === p.id_negocio; }) || {};
+              list.push({ key: key, id_producto: p.id_producto, id_negocio: p.id_negocio, nombre_negocio: biz.nombre || 'Local', nombre_producto: p.nombre_producto, precio_unit: Number(p.precio_usd), qty: v, extras_txt: '' });
+            }
+          } else if (v && v.qty > 0) {
+            list.push(Object.assign({ key: key }, v));
+          }
+        });
+        return list;
+      }
+
+      function updateFloatingCart() {
+        var bar = document.getElementById('floating-cart-bar');
+        if (!bar) return;
+        var qty = 0, sub = 0;
+        getCartEntries().forEach(function(item) { qty += item.qty; sub += item.precio_unit * item.qty; });
+        if (qty <= 0 || !state.negocioActual) { bar.classList.add('hidden'); return; }
+        document.getElementById('fc-summary').textContent = '🛍️ ' + qty + (qty === 1 ? ' producto' : ' productos') + ' · $' + sub.toFixed(2);
+        document.getElementById('fc-biz').textContent = state.negocioActual.nombre + ' · Toca para finalizar';
+        bar.classList.remove('hidden');
+      }
+
+      function renderShowcase() {
+        var box = document.getElementById('showcase-productos');
+        if (!box) return;
+        var q = (state.searchQuery || '').toLowerCase().trim();
+        var items = state.catalogo.filter(function(p) {
+          if (String(p.disponible || 'SI').toUpperCase() !== 'SI') return false;
+          if (q) {
+            return String(p.nombre_producto).toLowerCase().indexOf(q) !== -1 ||
+              String(p.descripcion || '').toLowerCase().indexOf(q) !== -1 ||
+              String(p.categoria_prod || '').toLowerCase().indexOf(q) !== -1;
+          }
+          if (state.catFiltro === 'ENCEBOLLADO') return String(p.nombre_producto).toLowerCase().indexOf('encebollado') !== -1;
+          if (state.catFiltro === 'CEVICHE') return String(p.nombre_producto).toLowerCase().indexOf('cevich') !== -1;
+          return String(p.destacado) === 'SI' || Number(p.precio_anterior || 0) > Number(p.precio_usd || 0);
+        });
+        if (!items.length) items = state.catalogo.slice(0, 6);
+        box.innerHTML = items.map(function(p) {
+          var neg = state.negocios.find(function(n) { return n.id_negocio === p.id_negocio; }) || { nombre: 'Local', categoria: '' };
+          var oldP = Number(p.precio_anterior || 0), curP = Number(p.precio_usd || 0);
+          var disc = (oldP > curP && oldP > 0) ? Math.round(((oldP - curP) / oldP) * 100) : 0;
+          var imgHtml = p.foto_url
+            ? '<img src="' + p.foto_url + '" class="showcase-img" alt="' + p.nombre_producto + '">'
+            : '<span>' + getCategoryEmoji(p.categoria_prod || neg.categoria) + '</span>';
+          var discBadge = disc > 0 ? '<span class="showcase-disc">-' + disc + '%</span>' : '';
+          var topBadge = String(p.destacado) === 'SI' ? '<span class="showcase-top">🔥 Top</span>' : '';
+          var oldHtml = oldP > curP ? '<span class="old-price">$' + oldP.toFixed(2) + '</span>' : '';
+          return '<div class="showcase-card" data-quick-prod="' + p.id_producto + '">' +
+            '<div class="showcase-img-wrap">' + imgHtml + discBadge + topBadge + '</div>' +
+            '<div class="showcase-body">' +
+              '<div class="muted" style="font-size:10px;font-weight:700;">' + neg.nombre + '</div>' +
+              '<div class="showcase-title">' + p.nombre_producto + '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">' +
+                '<div>' + oldHtml + '<strong style="color:var(--peya-red);font-size:14px;">$' + curP.toFixed(2) + '</strong></div>' +
+                '<button type="button" class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11px;" data-quick-add="' + p.id_producto + '">+ Pedir</button>' +
+              '</div>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      function updateModalAddBtn() {
+        if (!state.modalProd) return;
+        var opts = parseProductOptions(state.modalProd.opciones);
+        var extra = 0;
+        state.modalOpts.forEach(function(idx) { if (opts[idx]) extra += opts[idx].price; });
+        var unit = Number(state.modalProd.precio_usd) + extra;
+        document.getElementById('pm-price').textContent = '$' + unit.toFixed(2);
+        document.getElementById('pm-add-btn').textContent = 'Agregar · $' + (unit * state.modalQty).toFixed(2);
+      }
+
+      function openProdModal(prodId) {
+        var p = state.catalogo.find(function(x) { return x.id_producto === prodId; });
+        if (!p) return;
+        var neg = state.negocios.find(function(n) { return n.id_negocio === p.id_negocio; }) || { nombre: 'Comercio', tiempo_est: '20-30 min', categoria: '' };
+        state.modalProd = p;
+        state.modalQty = 1;
+        var imgEl = document.getElementById('pm-img');
+        var emoEl = document.getElementById('pm-emoji');
+        if (p.foto_url) { imgEl.src = p.foto_url; imgEl.classList.remove('hidden'); emoEl.classList.add('hidden'); }
+        else { imgEl.classList.add('hidden'); emoEl.textContent = getCategoryEmoji(p.categoria_prod || neg.categoria); emoEl.classList.remove('hidden'); }
+        document.getElementById('pm-badge').classList.toggle('hidden', String(p.destacado) !== 'SI');
+        document.getElementById('pm-biz').textContent = neg.nombre + ' · ⏱ ' + (neg.tiempo_est || '20-30 min');
+        document.getElementById('pm-title').textContent = p.nombre_producto;
+        document.getElementById('pm-desc').textContent = p.descripcion || 'Preparado fresco al momento en Playas.';
+        var oldEl = document.getElementById('pm-old');
+        if (Number(p.precio_anterior || 0) > Number(p.precio_usd || 0)) {
+          oldEl.textContent = '$' + Number(p.precio_anterior).toFixed(2); oldEl.classList.remove('hidden');
+        } else oldEl.classList.add('hidden');
+        state.modalOpts = [];
+        var opts = parseProductOptions(p.opciones);
+        var optWrap = document.getElementById('pm-options-wrap');
+        var optBox = document.getElementById('pm-options');
+        if (opts.length) {
+          optWrap.classList.remove('hidden');
+          optBox.innerHTML = opts.map(function(o, idx) {
+            return '<button type="button" class="opt-chip" data-pm-opt="' + idx + '">' + o.name + (o.price > 0 ? ' (+$' + o.price.toFixed(2) + ')' : '') + '</button>';
+          }).join('');
+        } else {
+          optWrap.classList.add('hidden');
+          optBox.innerHTML = '';
+        }
+        document.getElementById('pm-price').textContent = '$' + Number(p.precio_usd).toFixed(2);
+        document.getElementById('pm-nota').value = state.prodNotas[p.id_producto] || '';
+        document.getElementById('pm-qty').textContent = '1';
+        updateModalAddBtn();
+        document.getElementById('prod-modal').classList.remove('hidden');
+      }
+
+      function renderReorderBox() {
+        var box = document.getElementById('reorder-box');
+        if (!box) return;
+        try {
+          var last = JSON.parse(localStorage.getItem('pideya_last_order') || 'null');
+          if (!last || !last.id_negocio || !last.items) { box.classList.add('hidden'); return; }
+          box.innerHTML = '<div class="card" style="background:#FFFDF0;border-color:var(--peya-yellow);display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+            '<div><strong>🔁 Volver a pedir</strong><div class="muted" style="font-size:12px;">' + last.nombre_negocio + ' · ' + last.resumen + '</div></div>' +
+            '<button type="button" class="btn btn-dark btn-sm" id="btn-quick-reorder">Repetir</button></div>';
+          box.classList.remove('hidden');
+          var rBtn = document.getElementById('btn-quick-reorder');
+          if (rBtn) rBtn.onclick = function() {
+            abrirCatalogo(last.id_negocio);
+            state.carrito = Object.assign({}, last.items);
+            renderProductos();
+          };
+        } catch (ex) { box.classList.add('hidden'); }
+      }
+
+      function renderNegocios() {
+        var cont = document.getElementById('lista-negocios');
+        if (!cont) return;
+        var q = (state.searchQuery || '').toLowerCase().trim();
+        var filtrados = state.negocios.filter(function(n) {
+          var bizProds = state.catalogo.filter(function(p) { return p.id_negocio === n.id_negocio; });
+          var matchCat = true;
+          if (state.catFiltro === 'DESTACADOS') matchCat = String(n.destacado) === 'SI';
+          else if (state.catFiltro === 'OFERTAS') matchCat = bizProds.some(function(p) { return Number(p.precio_anterior || 0) > Number(p.precio_usd || 0); });
+          else if (state.catFiltro === 'ENCEBOLLADO') matchCat = bizProds.some(function(p) { return String(p.nombre_producto).toLowerCase().indexOf('encebollado') !== -1; });
+          else if (state.catFiltro === 'CEVICHE') matchCat = bizProds.some(function(p) { return String(p.nombre_producto).toLowerCase().indexOf('cevich') !== -1; });
+          else if (state.catFiltro === 'ENVIO_BARATO') matchCat = Number(n.costo_envio_base || 0) <= 1.25;
+          else if (state.catFiltro !== 'TODOS') matchCat = String(n.categoria).toLowerCase().indexOf(state.catFiltro.toLowerCase()) !== -1;
+          var matchQ = !q || String(n.nombre).toLowerCase().indexOf(q) !== -1 || String(n.categoria).toLowerCase().indexOf(q) !== -1 ||
+            bizProds.some(function(p) { return String(p.nombre_producto).toLowerCase().indexOf(q) !== -1 || String(p.descripcion || '').toLowerCase().indexOf(q) !== -1; });
+          return matchCat && matchQ;
+        }).sort(function(a, b) {
+          return (String(b.destacado) === 'SI' ? 1 : 0) - (String(a.destacado) === 'SI' ? 1 : 0);
+        });
+        document.getElementById('count-negocios').textContent = filtrados.length + ' disponibles';
+        if (!filtrados.length) { cont.innerHTML = '<div class="card muted">No hay comercios con ese filtro.</div>'; return; }
+        cont.innerHTML = filtrados.map(function(n) {
+          var destBadge = String(n.destacado) === 'SI' ? '<span class="badge badge-yellow">⭐ Destacado</span>' : '';
+          var openInfo = isBusinessOpen(n.horario);
+          var openBadge = '<span class="badge ' + (openInfo.open ? 'badge-ok' : '') + '" style="' + (openInfo.open ? '' : 'background:#FEE2E2;color:#991B1B;') + '">' + openInfo.label + '</span>';
+          var ratTxt = Number(n.total_resenas || 0) > 0 ? ' · ★ ' + Number(n.rating_prom || 5).toFixed(1) + ' (' + n.total_resenas + ')' : ' · ★ 5.0';
+          return '<div class="card biz-card" data-neg="' + n.id_negocio + '">' +
+            '<div style="display:flex;align-items:center;gap:12px;">' +
+              '<div class="biz-avatar">' + String(n.nombre).charAt(0).toUpperCase() + '</div>' +
+              '<div>' +
+                '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><strong>' + n.nombre + '</strong><span class="badge">' + n.zona + '</span>' + openBadge + destBadge + '</div>' +
+                '<div class="muted">' + n.categoria + ratTxt + ' · ⏱ ' + n.tiempo_est + ' · 🛺 $' + Number(n.costo_envio_base).toFixed(2) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="btn btn-primary btn-sm">Ver menú</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function abrirCatalogo(negId) {
+        state.negocioActual = state.negocios.find(function(n) { return n.id_negocio === negId; }) || state.negocios[0];
+        if (!state.negocioActual) return;
+        state.cuponActivo = null;
+        document.getElementById('biz-nombre').textContent = state.negocioActual.nombre;
+        var openSt = isBusinessOpen(state.negocioActual.horario);
+        document.getElementById('biz-meta').textContent = openSt.label + ' (' + (state.negocioActual.horario || 'Horario local') + ') · ' + state.negocioActual.direccion + ' · Envío $' + Number(state.negocioActual.costo_envio_base).toFixed(2);
+        renderProductos(); renderPayBox('cli'); switchTab('catalogo');
+      }
+
+      function renderProductos() {
+        var cont = document.getElementById('lista-productos');
+        if (!cont || !state.negocioActual) return;
+        var prods = state.catalogo.filter(function(p) { return p.id_negocio === state.negocioActual.id_negocio; })
+          .sort(function(a, b) { return (String(b.destacado) === 'SI' ? 1 : 0) - (String(a.destacado) === 'SI' ? 1 : 0); });
+        cont.innerHTML = prods.length ? prods.map(function(p) {
+          var q = getCartEntries().filter(function(e) { return e.id_producto === p.id_producto; }).reduce(function(s, e) { return s + e.qty; }, 0);
+          var imgHtml = p.foto_url ? '<img src="' + p.foto_url + '" class="prod-thumb" alt="' + p.nombre_producto + '">' : '';
+          var oldHtml = (Number(p.precio_anterior || 0) > Number(p.precio_usd)) ? '<span class="old-price">$' + Number(p.precio_anterior).toFixed(2) + '</span>' : '';
+          var topTag = String(p.destacado) === 'SI' ? ' <span class="badge badge-yellow">🔥 Top</span>' : '';
+          return '<div class="prod-row"><div style="display:flex;gap:10px;align-items:center;cursor:pointer;flex:1;" data-quick-prod="' + p.id_producto + '">' + imgHtml +
+            '<div><strong>' + p.nombre_producto + '</strong>' + topTag +
+            '<div class="muted" style="font-size:12px;">' + (p.descripcion || '') + '</div>' +
+            oldHtml + '<strong style="color:var(--peya-red);">$' + Number(p.precio_usd).toFixed(2) + '</strong></div></div>' +
+            '<div class="qty-ctrl"><button type="button" class="qty-btn" data-act="dec" data-id="' + p.id_producto + '">-</button><strong>' + q + '</strong><button type="button" class="qty-btn" data-act="inc" data-id="' + p.id_producto + '">+</button></div></div>';
+        }).join('') : '<p class="muted">Sin productos aún.</p>';
+
+        var sub = 0, qtyTotal = 0;
+        var entries = getCartEntries();
+        entries.forEach(function(item) { sub += item.precio_unit * item.qty; qtyTotal += item.qty; });
+        var clearBtn = document.getElementById('btn-clear-cart');
+        if (clearBtn) clearBtn.classList.toggle('hidden', qtyTotal === 0);
+        var box = document.getElementById('resumen-totales');
+        if (sub <= 0) { box.textContent = 'Agrega productos para calcular el total.'; updateFloatingCart(); return; }
+
+        var desc = 0;
+        if (state.cuponActivo && sub >= Number(state.cuponActivo.minimo_usd || 0)) {
+          desc = state.cuponActivo.tipo_descuento === 'PCT'
+            ? Math.round(sub * (Number(state.cuponActivo.valor) / 100) * 100) / 100
+            : Math.min(sub, Number(state.cuponActivo.valor || 0));
+        }
+        var bizIds = {};
+        entries.forEach(function(it) { if (it.id_negocio) bizIds[it.id_negocio] = true; });
+        var extraStops = Math.max(0, Object.keys(bizIds).length - 1);
+        var surge = Number((state.config && state.config.tarifa_dinamica) || 1.0);
+        var isPlus = state.user && String(state.user.pideya_plus) === 'SI' && String(state.negocioActual.plus_aliado || 'SI') === 'SI';
+        var env = isPlus ? 0 : Math.round(((Number(state.negocioActual.costo_envio_base || 1.25) + extraStops * 0.75) * surge) * 100) / 100;
+        var tot = Math.max(0, sub - desc) + env;
+        var pctBar = Math.min(100, Math.round((sub / 4) * 100));
+        var goalMsg = sub < 4
+          ? 'Te faltan <strong>$' + (4 - sub).toFixed(2) + '</strong> para activar el cupón <strong>PLAYAS10</strong> (10% OFF).'
+          : '✅ ¡Ya calificas para usar <strong>PLAYAS10</strong>!';
+        var envLabel = isPlus ? '<strong style="color:var(--ok);">$0.00 (⚡ Plus)</strong>' : '<strong>$' + env.toFixed(2) + '</strong>' + (extraStops > 0 ? ' (Multi-local +' + extraStops + ')' : '') + (surge > 1 ? ' (🌧️ ' + surge + 'x)' : '');
+        box.innerHTML = 'Productos (' + qtyTotal + '): <strong>$' + sub.toFixed(2) + '</strong>' +
+          (desc > 0 ? ' · Cupón: <strong style="color:var(--ok);">-$' + desc.toFixed(2) + '</strong>' : '') +
+          ' · Envío: ' + envLabel + ' · Total: <strong style="color:var(--peya-red);font-size:16px;">$' + tot.toFixed(2) + '</strong>' +
+          '<div class="club-bar-bg" style="margin-top:8px;"><div class="club-bar-fill" style="width:' + pctBar + '%;"></div></div>' +
+          '<div style="font-size:11px;color:var(--muted);">' + goalMsg + '</div>';
+        updateFloatingCart();
+      }
+
+      function renderBizProductsPanel() {
+        var box = document.getElementById('biz-prod-list');
+        var selNeg = document.getElementById('edit-prod-neg');
+        if (!box || !selNeg) return;
+        var negId = selNeg.value;
+        var list = state.catalogo.filter(function(p) { return p.id_negocio === negId; });
+        box.innerHTML = list.length ? list.map(function(p) {
+          var disp = String(p.disponible || 'SI').toUpperCase() === 'SI';
+          return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">' +
+            '<span><strong>' + p.nombre_producto + '</strong> ($' + Number(p.precio_usd).toFixed(2) + ')</span>' +
+            '<button type="button" class="btn btn-sm ' + (disp ? 'btn-wa' : 'btn-secondary') + '" data-tog-prod="' + p.id_producto + '" data-next="' + (disp ? '0' : '1') + '">' + (disp ? 'Activo' : 'Agotado') + '</button></div>';
+        }).join('') : '<p class="muted">Sin productos en este local.</p>';
+      }
+
+      function initEncMap() {
+        if (state.encMap || typeof L === 'undefined') return;
+        try {
+          state.encMap = L.map('enc-map').setView([-2.6330, -80.3880], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(state.encMap);
+          state.encMap.on('click', function(e) { fijarPinEncomienda(state.encPinMode, e.latlng.lat, e.latlng.lng); });
+        } catch (ex) {}
+      }
+
+      function fijarPinEncomienda(mode, lat, lng) {
+        if (typeof L === 'undefined' || !state.encMap) return;
+        if (mode === 'origen') {
+          state.encOrigLat = lat; state.encOrigLng = lng;
+          if (!state.encOrigMarker) state.encOrigMarker = L.marker([lat, lng]).addTo(state.encMap).bindPopup('Recogida');
+          else state.encOrigMarker.setLatLng([lat, lng]);
+          state.encPinMode = 'destino';
+        } else {
+          state.encDestLat = lat; state.encDestLng = lng;
+          if (!state.encDestMarker) state.encDestMarker = L.marker([lat, lng]).addTo(state.encMap).bindPopup('Entrega');
+          else state.encDestMarker.setLatLng([lat, lng]);
+        }
+        if (state.encOrigLat !== null && state.encDestLat !== null) {
+          var R = 6371, r = function(d) { return d * Math.PI / 180; };
+          var dLat = r(state.encDestLat - state.encOrigLat), dLon = r(state.encDestLng - state.encOrigLng);
+          var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(r(state.encOrigLat))*Math.cos(r(state.encDestLat))*Math.sin(dLon/2)*Math.sin(dLon/2);
+          var km = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25;
+          var tarifa = km <= 1.5 ? 1.25 : Math.ceil((1.25 + (km - 1.5) * 0.40) * 4) / 4;
+          document.getElementById('enc-tarifa').value = tarifa.toFixed(2);
+          document.getElementById('enc-dist-box').innerHTML = '📏 Distancia: <strong>' + km.toFixed(2) + ' km</strong> · Tarifa sugerida: <strong>$' + tarifa.toFixed(2) + '</strong>';
+        }
+      }
+
+      function applyUserSession(user) {
+        state.user = user;
+        var pill = document.getElementById('header-user-pill');
+        var authBox = document.getElementById('auth-box');
+        var profBox = document.getElementById('profile-box');
+        if (!user) {
+          if (pill) pill.textContent = '📍 Playas · Entrar';
+          if (authBox) authBox.classList.remove('hidden');
+          if (profBox) profBox.classList.add('hidden');
+          initGoogleSignIn();
+          return;
+        }
+        try { localStorage.setItem('pideya_user', JSON.stringify(user)); } catch (e) {}
+        if (pill) pill.textContent = '👤 ' + user.nombre.split(' ')[0] + ' · ' + user.rol;
+        if (authBox) authBox.classList.add('hidden');
+        if (profBox) profBox.classList.remove('hidden');
+
+        document.getElementById('prof-title').textContent = user.nombre;
+        document.getElementById('prof-rol').textContent = user.rol;
+        document.getElementById('prof-saldo').textContent = '$' + Number(user.saldo_usd || 0).toFixed(2);
+        var tope = user.tope_tuti_usd || 25;
+        document.getElementById('prof-tuti-lvl').textContent = 'Nivel ' + (user.nivel_tuti || 1) + ' Tuti ($' + tope + ')';
+        var pts = Number(user.puntos_pideya || 0);
+        document.getElementById('club-pts-badge').textContent = pts + ' pts';
+        document.getElementById('club-pts-bar').style.width = Math.min(100, pts) + '%';
+        document.getElementById('club-pts-msg').textContent = pts >= 100 ? '¡Ya puedes canjear 100 pts por un cupón de $2.00!' : 'Te faltan ' + (100 - pts) + ' pts para tu cupón de $2.00 (+10 pts por entrega).';
+        var isPlus = String(user.pideya_plus) === 'SI';
+        document.getElementById('plus-status-badge').textContent = isPlus ? '⚡ ACTIVO' : 'Inactivo';
+        document.getElementById('plus-status-msg').textContent = isPlus ? 'Envío GRATIS activo en locales aliados hasta ' + (user.plus_vence || 'fin de mes') + '.' : 'Envío GRATIS ilimitado en locales aliados por $4.99/mes.';
+        document.getElementById('btn-activate-plus').classList.toggle('hidden', isPlus);
+        document.getElementById('tuti-nivel-badge').textContent = 'Nivel ' + (user.nivel_tuti || 1) + ' · Tope $' + tope;
+
+        document.getElementById('prof-nombre').value = user.nombre || '';
+        document.getElementById('prof-tel').value = user.telefono || '';
+        document.getElementById('prof-dir').value = user.direccion_playas || '';
+        document.getElementById('prof-cuenta').value = user.cuenta_bancaria || '';
+
+        if (!document.getElementById('cli-nombre').value) document.getElementById('cli-nombre').value = user.nombre || '';
+        if (!document.getElementById('cli-tel').value) document.getElementById('cli-tel').value = user.telefono || '';
+        if (!document.getElementById('cli-dir').value) document.getElementById('cli-dir').value = user.direccion_playas || '';
+        if (!document.getElementById('enc-nombre').value) document.getElementById('enc-nombre').value = user.nombre || '';
+        if (!document.getElementById('enc-tel').value) document.getElementById('enc-tel').value = user.telefono || '';
+        if (!document.getElementById('enc-destino').value) document.getElementById('enc-destino').value = user.direccion_playas || '';
+        if (!document.getElementById('tuti-tel').value) document.getElementById('tuti-tel').value = user.telefono || '';
+        if (!document.getElementById('tuti-dir').value) document.getElementById('tuti-dir').value = user.direccion_playas || '';
+
+        var isColab = user.rol !== 'CLIENTE';
+        document.getElementById('box-recarga-colab').classList.toggle('hidden', !isColab);
+        document.getElementById('panel-comercio').classList.toggle('hidden', user.rol !== 'COMERCIO' && user.rol !== 'ADMIN');
+        document.getElementById('panel-admin').classList.toggle('hidden', user.rol !== 'ADMIN');
+        document.getElementById('panel-tricimoto').classList.toggle('hidden', user.rol !== 'TRICIMOTO' && user.rol !== 'ADMIN');
+
+        var cfg = state.config || DEMO_FALLBACK.config;
+        document.getElementById('recarga-bank-info').innerHTML =
+          'Deposita o transfiere a: <strong>' + cfg.banco_nombre + ' ' + cfg.banco_cuenta + '</strong> o Deuna <strong>' + cfg.deuna_numero + '</strong>';
+
+        var selNeg = document.getElementById('edit-prod-neg');
+        if (selNeg) {
+          selNeg.innerHTML = state.negocios.map(function(n) { return '<option value="' + n.id_negocio + '">' + n.nombre + '</option>'; }).join('');
+          if (user.id_negocio_asociado) selNeg.value = user.id_negocio_asociado;
+          renderBizProductsPanel();
+        }
+        if (user.rol === 'ADMIN') cargarAdminPanels();
+        startOrderPolling();
+      }
+
+      function populateDevFields(cfg) {
+        document.getElementById('dev-logo-url').value = cfg.ui_logo_url || '';
+        document.getElementById('dev-brand-name').value = cfg.ui_brand_name || 'PideYa';
+        document.getElementById('dev-brand-badge').value = cfg.ui_brand_badge || 'Playas';
+        document.getElementById('dev-primary-color').value = cfg.ui_primary_color || '#F52F41';
+        document.getElementById('dev-accent-color').value = cfg.ui_accent_color || '#FFD100';
+        document.getElementById('dev-banner-title').value = cfg.ui_banner_title || '';
+        document.getElementById('dev-banner-sub').value = cfg.ui_banner_sub || '';
+        document.getElementById('dev-btn-banner').value = cfg.ui_btn_banner || 'Pedir ahora';
+        document.getElementById('dev-btn-confirm').value = cfg.ui_btn_confirm || 'Confirmar Pedido en PideYa';
+        document.getElementById('dev-btn-tuti').value = cfg.ui_btn_tuti || 'Solicitar Compra en Tuti (+$5 Shopper)';
+        document.getElementById('dev-btn-enc').value = cfg.ui_btn_enc || 'Solicitar Tricimoto Verificada';
+        document.getElementById('dev-nav-inicio').value = cfg.ui_nav_inicio || 'Inicio';
+        document.getElementById('dev-nav-tuti').value = cfg.ui_nav_tuti || 'Tuti/Envío';
+        document.getElementById('dev-nav-catalogo').value = cfg.ui_nav_catalogo || 'Catálogo';
+        document.getElementById('dev-nav-pedidos').value = cfg.ui_nav_pedidos || 'Pedidos';
+        document.getElementById('dev-nav-perfil').value = cfg.ui_nav_perfil || 'Perfil';
+        document.getElementById('dev-new-pin').value = cfg.dev_pin || '2026';
+      }
+
+      function cargarAdminPanels() {
+        var cfg = state.config || DEMO_FALLBACK.config;
+        document.getElementById('cfg-deuna').value = cfg.deuna_numero || '';
+        document.getElementById('cfg-banco').value = cfg.banco_cuenta || '';
+        document.getElementById('cfg-wa').value = cfg.whatsapp_recargas || '';
+        document.getElementById('cfg-google-id').value = cfg.google_client_id || '';
+        document.getElementById('cfg-tg-token').value = cfg.telegram_bot_token || '';
+        document.getElementById('cfg-tg-chat').value = cfg.telegram_chat_id || '';
+        document.getElementById('cfg-surge').value = cfg.tarifa_dinamica || '1.0';
+        if (state.devUnlocked) populateDevFields(cfg);
+
+        runServer('getAllAdminData', [state.user.id_usuario], function(res) {
+          if (!res || !res.ok) return;
+          var boxB = document.getElementById('admin-businesses');
+          if (boxB) {
+            boxB.innerHTML = (res.negocios || []).map(function(n) {
+              var isDest = String(n.destacado) === 'SI';
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;">' +
+                '<span><strong>' + n.nombre + '</strong> (' + n.zona + ')</span>' +
+                '<button type="button" class="btn btn-sm ' + (isDest ? 'btn-yellow' : 'btn-secondary') + '" data-dest-neg="' + n.id_negocio + '" data-next="' + (isDest ? 'NO' : 'SI') + '">' + (isDest ? '⭐ Destacado' : 'Destacar') + '</button></div>';
+            }).join('');
+          }
+        });
+
+        runServer('getWalletData', [state.user.id_usuario, 'ADMIN'], function(res) {
+          var pend = (res.movimientos || []).filter(function(m) { return m.estado === 'PENDIENTE'; });
+          var box = document.getElementById('admin-recharges');
+          box.innerHTML = pend.length ? pend.map(function(m) {
+            return '<div class="card" style="padding:10px;"><strong>' + m.nombre_usuario + ' (' + m.rol + ') · $' + Number(m.monto_usd).toFixed(2) + '</strong><br>' +
+              '<span class="muted">Ref: ' + m.referencia + '</span> ' + (m.comprobante_url ? '<a href="' + m.comprobante_url + '" target="_blank">Ver foto</a>' : '') +
+              '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" data-app-rec="' + m.id_movimiento + '">✅ Aprobar</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" data-rej-rec="' + m.id_movimiento + '">✕ Rechazar</button></div></div>';
+          }).join('') : '<p class="muted">Sin recargas pendientes.</p>';
+        });
+
+        runServer('getClaims', [state.user.id_usuario, 'ADMIN'], function(res) {
+          var open = (res.reclamos || []).filter(function(c) { return c.estado === 'ABIERTO'; });
+          var box = document.getElementById('admin-claims');
+          box.innerHTML = open.length ? open.map(function(c) {
+            return '<div class="card" style="padding:10px;"><strong>' + c.id_reclamo + ' · Pedido ' + c.id_pedido + ' ($' + Number(c.monto_reclamo).toFixed(2) + ')</strong><br>' +
+              '<span class="muted">' + c.motivo + ': ' + c.descripcion + '</span><br>' +
+              (c.evidencia_urls ? '<span style="font-size:11px;">Evidencia Drive: ' + c.evidencia_urls + '</span>' : '') +
+              '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" data-app-clm="' + c.id_reclamo + '">💸 Reembolsar y Penalizar</button></div></div>';
+          }).join('') : '<p class="muted">Sin reclamos abiertos.</p>';
+        });
+      }
+
+      function cargarPedidosGestion() {
+        var cont = document.getElementById('lista-pedidos-gestion');
+        if (!cont) return;
+        if (!state.user) { cont.innerHTML = '<p class="muted">Inicia sesión con Google en Perfil para ver tus pedidos.</p>'; return; }
+        cont.innerHTML = '<p class="muted">Cargando...</p>';
+        runServer('getOrdersForUser', [state.user.id_usuario, state.user.rol], function(orders) {
+          if (!orders || !orders.length) { cont.innerHTML = '<p class="muted">No hay pedidos registrados.</p>'; return; }
+          var canEdit = state.user.rol !== 'CLIENTE';
+          cont.innerHTML = orders.map(function(o) {
+            var triOpts = state.tricimotos.map(function(t) { return '<option value="' + t.id_repartidor + '" ' + (o.id_repartidor === t.id_repartidor ? 'selected' : '') + '>' + t.nombre + '</option>'; }).join('');
+            var ctrl = canEdit ? ('<div style="display:flex;gap:6px;margin-top:8px;">' +
+              '<select id="st-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;"><option value="PENDIENTE" ' + (o.estado==='PENDIENTE'?'selected':'') + '>PENDIENTE</option><option value="COMPRANDO_TUTI" ' + (o.estado==='COMPRANDO_TUTI'?'selected':'') + '>COMPRANDO_TUTI</option><option value="EN_CAMINO" ' + (o.estado==='EN_CAMINO'?'selected':'') + '>EN_CAMINO</option><option value="ENTREGADO" ' + (o.estado==='ENTREGADO'?'selected':'') + '>ENTREGADO</option></select>' +
+              '<select id="dr-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;"><option value="">Tricimoto</option>' + triOpts + '</select>' +
+              '<button type="button" class="btn btn-dark btn-sm" data-save-ord="' + o.id_pedido + '">OK</button></div>') : '';
+            var rateHtml = '';
+            if (o.estado === 'ENTREGADO' && o.calificado !== 'SI') {
+              rateHtml = '<div style="margin-top:8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:700;">Califica:</span>' +
+                [1,2,3,4,5].map(function(s) { return '<button type="button" class="star-btn" data-rate-ord="' + o.id_pedido + '" data-stars="' + s + '">★ ' + s + '</button>'; }).join('') + '</div>';
+            } else if (o.calificado === 'SI') {
+              rateHtml = '<div class="muted" style="font-size:11px;margin-top:4px;">★ Calificado</div>';
+            }
+            return '<div class="card" style="padding:12px;"><div style="display:flex;justify-content:space-between;"><strong>' + o.id_pedido + ' · ' + o.nombre_negocio + '</strong><span class="badge">' + o.estado + '</span></div>' +
+              '<div class="muted" style="font-size:12px;">Total: $' + Number(o.total_usd).toFixed(2) + ' · ' + o.detalle_productos + '</div>' + ctrl + rateHtml + '</div>';
+          }).join('');
+        });
+      }
+
+      function buscarSeguimiento(waNumber, waText) {
+        var orderId = document.getElementById('track-order-input').value.trim();
+        if (!orderId) return alert('Ingresa el código de tu orden.');
+        var waBox = document.getElementById('track-wa-box');
+        if (waBox) {
+          if (waNumber) {
+            waBox.innerHTML = '<a class="btn btn-wa btn-block" target="_blank" href="https://wa.me/' + waNumber + '?text=' + encodeURIComponent(waText) + '">📲 Enviar detalle por WhatsApp al local</a>';
+            waBox.classList.remove('hidden');
+          } else waBox.classList.add('hidden');
+        }
+        if (state.trackTimer) clearInterval(state.trackTimer);
+        function fetchUpd() {
+          runServer('getOrderTracking', [orderId], function(res) {
+            var info = document.getElementById('track-info');
+            if (!res || !res.ok) { info.innerHTML = '<p class="muted">Orden no encontrada.</p>'; return; }
+            var p = res.pedido;
+            var rep = res.repartidor ? '<div class="alert-ok" style="margin-top:8px;"><strong>🛺 Tricimoto Verificada:</strong> ' + res.repartidor.nombre + ' · ' + res.repartidor.unidad_placa + '</div>' : '<p class="muted">Esperando tricimoto...</p>';
+            info.innerHTML = '<strong>Estado: <span class="badge">' + p.estado + '</span></strong> · $' + Number(p.total_usd).toFixed(2) + '<br><span class="muted">' + p.detalle_productos + '</span>' + rep;
+          });
+        }
+        fetchUpd();
+        state.trackTimer = setInterval(fetchUpd, 10000);
+      }
+
+      function submitCatalogOrder() {
+        var nombre = document.getElementById('cli-nombre').value.trim() || (state.user ? state.user.nombre : '');
+        var tel = document.getElementById('cli-tel').value.trim() || (state.user ? state.user.telefono : '');
+        var dir = document.getElementById('cli-dir').value.trim() || (state.user ? state.user.direccion_playas : '');
+        if (!nombre || !tel || !dir) return alert('Completa tu nombre, WhatsApp y dirección en Playas.');
+        var sched = document.getElementById('cli-schedule') ? document.getElementById('cli-schedule').value : 'AHORA';
+        var openSt = isBusinessOpen(state.negocioActual.horario);
+        if (!openSt.open && sched === 'AHORA') return alert('⏰ ' + state.negocioActual.nombre + ' está cerrado ahora. Selecciona un horario en "Hora de entrega" para programar tu pedido.');
+        var entries = getCartEntries(); if (!entries.length) return alert('Agrega productos al carrito.');
+        var bizIds = {};
+        var sub = 0, det = entries.map(function(item) {
+          if (item.id_negocio) bizIds[item.id_negocio] = true;
+          var nota = state.prodNotas[item.id_producto] ? ' [' + state.prodNotas[item.id_producto] + ']' : '';
+          var ext = item.extras_txt ? ' (' + item.extras_txt + ')' : '';
+          var prefix = Object.keys(bizIds).length > 1 || (item.id_negocio && item.id_negocio !== state.negocioActual.id_negocio) ? '[' + (item.nombre_negocio || 'Local') + '] ' : '';
+          sub += item.precio_unit * item.qty;
+          return prefix + item.qty + 'x ' + item.nombre_producto + ext + nota;
+        }).join(', ');
+        var extraStops = Math.max(0, Object.keys(bizIds).length - 1);
+        if (!state.user) return openLoginModal(submitCatalogOrder);
+
+        runServer('createOrder', [{
+          id_negocio: state.negocioActual.id_negocio, id_cliente: state.user.id_usuario,
+          cliente_nombre: nombre, cliente_telefono: tel, direccion_entrega: dir,
+          lat_destino: state.cliLat, lng_destino: state.cliLng, detalle_productos: det,
+          subtotal_usd: sub, extra_stops: extraStops, hora_programada: sched, cupon: state.cuponActivo ? state.cuponActivo.codigo : '', metodo_pago: state.cliPayMethod
+        }], function(res) {
+          if (!res || !res.ok) return alert(res ? res.error : 'No se pudo crear el pedido.');
+          try { localStorage.setItem('pideya_last_order', JSON.stringify({ id_negocio: state.negocioActual.id_negocio, nombre_negocio: state.negocioActual.nombre, resumen: det, items: state.carrito })); renderReorderBox(); } catch (ex) {}
+          alert('¡Pedido ' + res.id_pedido + ' confirmado! Total: $' + res.total_usd.toFixed(2));
+          document.getElementById('track-order-input').value = res.id_pedido;
+          var waTxt = 'Hola ' + state.negocioActual.nombre + ', acabo de hacer el pedido ' + res.id_pedido + ' en PideYa: ' + det + '. Total $' + res.total_usd.toFixed(2) + ' (' + state.cliPayMethod + '). Entrega: ' + dir;
+          switchTab('tracking'); buscarSeguimiento(res.negocio_whatsapp, waTxt);
+        });
+      }
+
+      function submitErrandOrder() {
+        var ori = document.getElementById('enc-origen').value.trim();
+        var des = document.getElementById('enc-destino').value.trim() || (state.user ? state.user.direccion_playas : '');
+        var desc = document.getElementById('enc-desc').value.trim();
+        var nom = document.getElementById('enc-nombre').value.trim() || (state.user ? state.user.nombre : '');
+        var tel = document.getElementById('enc-tel').value.trim() || (state.user ? state.user.telefono : '');
+        if (!ori || !des || !desc || !nom || !tel) return alert('Completa todos los campos del mandado.');
+        if (!state.user) return openLoginModal(submitErrandOrder);
+
+        runServer('createErrand', [{
+          id_cliente: state.user.id_usuario, tipo_encargo: document.getElementById('enc-tipo').value,
+          origen_recogida: ori, direccion_entrega: des, descripcion: desc,
+          cliente_nombre: nom, cliente_telefono: tel, tarifa_usd: document.getElementById('enc-tarifa').value, metodo_pago: state.encPayMethod
+        }], function(res) {
+          if (!res || !res.ok) return alert(res ? res.error : 'Error al solicitar tricimoto.');
+          alert('¡Encomienda ' + res.id_pedido + ' solicitada! Total: $' + res.total_usd.toFixed(2));
+          document.getElementById('track-order-input').value = res.id_pedido; switchTab('tracking'); buscarSeguimiento();
+        });
+      }
+
+      function submitTutiOrder() {
+        var lista = document.getElementById('tuti-lista').value.trim();
+        var est = Number(document.getElementById('tuti-est').value || 0);
+        var tel = document.getElementById('tuti-tel').value.trim() || (state.user ? state.user.telefono : '');
+        var dir = document.getElementById('tuti-dir').value.trim() || (state.user ? state.user.direccion_playas : '');
+        if (!lista || est <= 0) return alert('Escribe tu lista de compras y presupuesto estimado.');
+        if (!state.user) return openLoginModal(submitTutiOrder);
+
+        runServer('createTutiOrder', [{
+          id_cliente: state.user.id_usuario, lista_compras: lista, estimado_compras_usd: est,
+          cliente_telefono: tel, direccion_entrega: dir, envio_tricimoto_usd: document.getElementById('tuti-envio').value, metodo_pago: state.tutiPayMethod
+        }], function(res) {
+          if (!res || !res.ok) return alert(res.error);
+          alert('¡Compra Tuti ' + res.id_pedido + ' creada! Total estimado: $' + res.total_usd.toFixed(2));
+          document.getElementById('track-order-input').value = res.id_pedido; switchTab('tracking'); buscarSeguimiento();
+        });
+      }
+
+      function initApp() {
+        if (state.initialized) return;
+        state.initialized = true;
+        state.negocios = DEMO_FALLBACK.negocios;
+        state.catalogo = DEMO_FALLBACK.catalogo;
+        state.promos = DEMO_FALLBACK.promos;
+        state.cupones = DEMO_FALLBACK.cupones;
+        state.tricimotos = DEMO_FALLBACK.tricimotos;
+        applyUiConfig(state.config);
+        renderReorderBox(); renderShowcase(); renderPromos(); renderNegocios(); renderPayBox('cli'); renderPayBox('enc'); renderPayBox('tuti');
+
+        document.addEventListener('click', function(e) {
+          var t = e.target;
+          var pGsi = t.closest('[data-parent-gsi]'); if (pGsi) {
+            var cid = state.config && state.config.google_client_id ? String(state.config.google_client_id).trim().replace(/^https?:\/\//i, '') : '';
+            window.parent.postMessage({ type: 'PIDEYA_OPEN_GSI', clientId: cid }, '*');
+            return;
+          }
+          var navBtn = t.closest('.nav-btn'); if (navBtn) { switchTab(navBtn.getAttribute('data-tab')); return; }
+          var optBtn = t.closest('[data-pm-opt]'); if (optBtn) {
+            var oIdx = Number(optBtn.getAttribute('data-pm-opt'));
+            var pos = state.modalOpts.indexOf(oIdx);
+            if (pos === -1) { state.modalOpts.push(oIdx); optBtn.classList.add('active'); }
+            else { state.modalOpts.splice(pos, 1); optBtn.classList.remove('active'); }
+            updateModalAddBtn(); return;
+          }
+          var catBtn = t.closest('.cat-chip'); if (catBtn) {
+            document.querySelectorAll('.cat-chip').forEach(function(x) { x.classList.remove('active'); });
+            catBtn.classList.add('active'); state.catFiltro = catBtn.getAttribute('data-cat'); renderShowcase(); renderNegocios(); return;
+          }
+          var qAdd = t.closest('[data-quick-add]'); if (qAdd) {
+            var qPid = qAdd.getAttribute('data-quick-add');
+            var qp = state.catalogo.find(function(x) { return x.id_producto === qPid; });
+            if (qp) {
+              if (!state.negocioActual || state.negocioActual.id_negocio !== qp.id_negocio) {
+                state.negocioActual = state.negocios.find(function(n) { return n.id_negocio === qp.id_negocio; }) || state.negocios[0];
+              }
+              state.carrito[qPid] = (state.carrito[qPid] || 0) + 1;
+              updateFloatingCart();
+              showStatus('✅ ' + qp.nombre_producto + ' agregado al carrito.', false);
+            }
+            return;
+          }
+          var qProd = t.closest('[data-quick-prod]'); if (qProd) { openProdModal(qProd.getAttribute('data-quick-prod')); return; }
+          var bizCard = t.closest('.biz-card'); if (bizCard) { abrirCatalogo(bizCard.getAttribute('data-neg')); return; }
+          var promoCard = t.closest('.promo-card'); if (promoCard) {
+            var pNeg = promoCard.getAttribute('data-promo-neg');
+            if (pNeg === 'TUTI') switchTab('encomiendas'); else abrirCatalogo(pNeg);
+            return;
+          }
+          var qtyBtn = t.closest('.qty-btn'); if (qtyBtn) {
+            var pid = qtyBtn.getAttribute('data-id'), act = qtyBtn.getAttribute('data-act'), cur = state.carrito[pid] || 0;
+            state.carrito[pid] = act === 'inc' ? cur + 1 : Math.max(0, cur - 1);
+            if (state.carrito[pid] === 0) delete state.carrito[pid];
+            renderProductos(); return;
+          }
+          var payBtn = t.closest('.pay-btn'); if (payBtn) {
+            var grid = payBtn.parentElement;
+            var prefix = grid.id === 'cli-pay-grid' ? 'cli' : (grid.id === 'tuti-pay-grid' ? 'tuti' : 'enc');
+            grid.querySelectorAll('.pay-btn').forEach(function(b) { b.classList.remove('active'); });
+            payBtn.classList.add('active');
+            var val = payBtn.getAttribute('data-pay');
+            if (prefix === 'cli') state.cliPayMethod = val; else if (prefix === 'tuti') state.tutiPayMethod = val; else state.encPayMethod = val;
+            renderPayBox(prefix); return;
+          }
+          var chChip = t.closest('.chip-change'); if (chChip) {
+            var pfx = chChip.getAttribute('data-prefix'), chg = chChip.getAttribute('data-change');
+            if (pfx === 'cli') state.cliCashChange = chg; else if (pfx === 'tuti') state.tutiCashChange = chg; else state.encCashChange = chg;
+            renderPayBox(pfx); return;
+          }
+          var copyBtn = t.closest('[data-copy]'); if (copyBtn) {
+            var txt = copyBtn.getAttribute('data-copy');
+            if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function() { alert('Copiado: ' + txt); });
+            else prompt('Copia:', txt);
+            return;
+          }
+          var togProd = t.closest('[data-tog-prod]'); if (togProd) {
+            var prId = togProd.getAttribute('data-tog-prod'), nxt = togProd.getAttribute('data-next') === '1';
+            runServer('toggleProductAvailability', [prId, nxt], function() {
+              var p = state.catalogo.find(function(x) { return x.id_producto === prId; });
+              if (p) p.disponible = nxt ? 'SI' : 'NO';
+              renderBizProductsPanel();
+            });
+            return;
+          }
+          var destNeg = t.closest('[data-dest-neg]'); if (destNeg) {
+            var nid = destNeg.getAttribute('data-dest-neg'), valD = destNeg.getAttribute('data-next');
+            runServer('updateBusinessInfo', [{ id_negocio: nid, destacado: valD }], function() {
+              var n = state.negocios.find(function(x) { return x.id_negocio === nid; });
+              if (n) n.destacado = valD;
+              renderNegocios(); cargarAdminPanels();
+            });
+            return;
+          }
+          var saveOrd = t.closest('[data-save-ord]'); if (saveOrd) {
+            var oid = saveOrd.getAttribute('data-save-ord');
+            runServer('updateOrderStatus', [oid, document.getElementById('st-' + oid).value, document.getElementById('dr-' + oid).value], function() {
+              alert('Orden ' + oid + ' actualizada.'); cargarPedidosGestion();
+            });
+            return;
+          }
+          var appRec = t.closest('[data-app-rec]'); if (appRec) { runServer('approveRecharge', [appRec.getAttribute('data-app-rec'), true], function() { alert('Recarga aprobada.'); cargarAdminPanels(); }); return; }
+          var rejRec = t.closest('[data-rej-rec]'); if (rejRec) { runServer('approveRecharge', [rejRec.getAttribute('data-rej-rec'), false], function() { alert('Recarga rechazada.'); cargarAdminPanels(); }); return; }
+          var appClm = t.closest('[data-app-clm]'); if (appClm) { runServer('resolveClaim', [appClm.getAttribute('data-app-clm'), true], function() { alert('Reembolso acreditado al cliente y penalidad descontada al local.'); cargarAdminPanels(); }); return; }
+          var rateBtn = t.closest('[data-rate-ord]'); if (rateBtn) {
+            var rId = rateBtn.getAttribute('data-rate-ord'), rSt = Number(rateBtn.getAttribute('data-stars'));
+            runServer('rateOrder', [rId, rSt, ''], function(res) {
+              if (!res || !res.ok) return alert(res ? res.error : 'Error al calificar.');
+              alert('¡Gracias por calificar con ' + rSt + ' ★!'); cargarPedidosGestion();
+            });
+            return;
+          }
+        });
+
+        var bind = function(id, evt, fn) { var el = document.getElementById(id); if (el) el.addEventListener(evt, fn); };
+        bind('brand-home', 'click', function() { switchTab('inicio'); });
+        bind('header-user-pill', 'click', function() { switchTab('perfil'); });
+        bind('btn-go-encomiendas', 'click', function() { switchTab('encomiendas'); });
+        bind('btn-back-inicio', 'click', function() { switchTab('inicio'); });
+        bind('btn-clear-cart', 'click', function() { state.carrito = {}; renderProductos(); });
+        bind('floating-cart-bar', 'click', function() {
+          if (state.negocioActual) {
+            document.getElementById('biz-nombre').textContent = state.negocioActual.nombre;
+            document.getElementById('biz-meta').textContent = state.negocioActual.direccion + ' · Envío $' + Number(state.negocioActual.costo_envio_base).toFixed(2);
+            renderProductos(); renderPayBox('cli'); switchTab('catalogo');
+          }
+        });
+        bind('btn-close-prod-modal', 'click', function() { document.getElementById('prod-modal').classList.add('hidden'); });
+        bind('pm-dec', 'click', function() {
+          if (!state.modalProd) return;
+          state.modalQty = Math.max(1, state.modalQty - 1);
+          document.getElementById('pm-qty').textContent = state.modalQty;
+          updateModalAddBtn();
+        });
+        bind('pm-inc', 'click', function() {
+          if (!state.modalProd) return;
+          state.modalQty += 1;
+          document.getElementById('pm-qty').textContent = state.modalQty;
+          updateModalAddBtn();
+        });
+        bind('pm-add-btn', 'click', function() {
+          if (!state.modalProd) return;
+          var p = state.modalProd;
+          if (!state.negocioActual || state.negocioActual.id_negocio !== p.id_negocio) {
+            state.negocioActual = state.negocios.find(function(n) { return n.id_negocio === p.id_negocio; }) || state.negocios[0];
+          }
+          var nota = document.getElementById('pm-nota').value.trim();
+          if (nota) state.prodNotas[p.id_producto] = nota;
+          var opts = parseProductOptions(p.opciones);
+          var extra = 0, extNames = [];
+          state.modalOpts.forEach(function(idx) { if (opts[idx]) { extra += opts[idx].price; extNames.push(opts[idx].name); } });
+          var extTxt = extNames.join(', ');
+          var cKey = extTxt ? (p.id_producto + '|' + extTxt) : p.id_producto;
+          var cur = state.carrito[cKey];
+          var prevQty = (typeof cur === 'number') ? cur : (cur ? cur.qty : 0);
+          state.carrito[cKey] = {
+            id_producto: p.id_producto,
+            id_negocio: p.id_negocio,
+            nombre_negocio: (state.negocios.find(function(n) { return n.id_negocio === p.id_negocio; }) || {}).nombre || 'Local',
+            nombre_producto: p.nombre_producto,
+            precio_unit: Number(p.precio_usd) + extra,
+            qty: prevQty + state.modalQty,
+            extras_txt: extTxt
+          };
+          document.getElementById('prod-modal').classList.add('hidden');
+          renderProductos();
+          showStatus('✅ ' + state.modalQty + 'x ' + p.nombre_producto + ' agregado al carrito.', false);
+        });
+        bind('pm-go-biz', 'click', function() {
+          if (!state.modalProd) return;
+          var negId = state.modalProd.id_negocio;
+          document.getElementById('prod-modal').classList.add('hidden');
+          abrirCatalogo(negId);
+        });
+        bind('search-input', 'input', function(e) { state.searchQuery = e.target.value; renderShowcase(); renderNegocios(); });
+        bind('edit-prod-neg', 'change', renderBizProductsPanel);
+
+        bind('btn-apply-cupon', 'click', function() {
+          var code = document.getElementById('cli-cupon').value.trim().toUpperCase();
+          var found = (state.cupones || []).find(function(c) { return String(c.codigo).toUpperCase() === code; });
+          if (!found) return alert('Cupón inválido o expirado.');
+          state.cuponActivo = found; renderProductos();
+          alert('Cupón ' + code + ' aplicado.');
+        });
+
+        bind('btn-activate-plus', 'click', function() {
+          if (!state.user) return;
+          runServer('activatePideYaPlus', [state.user.id_usuario], function(res) {
+            if (!res || !res.ok) return alert(res ? res.error : 'No se pudo activar.');
+            state.user.pideya_plus = 'SI'; state.user.plus_vence = res.plus_vence;
+            applyUserSession(state.user); renderProductos();
+            alert('⚡ ¡Bienvenido a PideYa Plus! Envío gratis activo hasta ' + res.plus_vence);
+          });
+        });
+
+        bind('btn-calc-settlement', 'click', function() {
+          if (!state.user) return;
+          var negId = document.getElementById('edit-prod-neg').value;
+          runServer('getWeeklySettlementReport', [state.user.id_usuario, state.user.rol, negId], function(res) {
+            if (!res || !res.ok) return;
+            state.lastSettlement = res;
+            var box = document.getElementById('settlement-result');
+            box.innerHTML = '<strong>' + res.negocio + '</strong> (' + res.regimen_sri + ')<br>' +
+              'Pedidos entregados (7d): <strong>' + res.total_pedidos + '</strong> · Ventas brutas: <strong>$' + res.ventas_brutas_usd.toFixed(2) + '</strong><br>' +
+              'Comisión PideYa (5%): <strong>-$' + res.comision_pideya_usd.toFixed(2) + '</strong> · Neto a liquidar: <strong style="color:var(--ok);">$' + res.neto_negocio_usd.toFixed(2) + '</strong>';
+            box.classList.remove('hidden');
+          });
+        });
+
+        bind('btn-download-sri', 'click', function() {
+          var rep = state.lastSettlement;
+          if (!rep) return alert('Primero haz clic en "Calcular 7 días".');
+          var lines = ['id_pedido,fecha_hora,subtotal_usd,comision_pideya_usd,metodo_pago'];
+          (rep.filas || []).forEach(function(r) {
+            lines.push([r.id_pedido, r.fecha_hora, r.subtotal_usd.toFixed(2), r.comision_app_usd.toFixed(2), r.metodo_pago].join(','));
+          });
+          var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'liquidacion-sri-' + (rep.negocio || 'pideya').toLowerCase().replace(/\s+/g, '-') + '.csv';
+          a.click();
+        });
+
+        bind('btn-redeem-pts', 'click', function() {
+          if (!state.user) return;
+          runServer('redeemLoyaltyPoints', [state.user.id_usuario], function(res) {
+            if (!res || !res.ok) return alert(res ? res.error : 'No se pudo canjear.');
+            state.user.puntos_pideya = res.puntos_restantes;
+            applyUserSession(state.user);
+            alert('¡Cupón $2.00 generado! Código: ' + res.codigo);
+          });
+        });
+
+        bind('btn-share-ref', 'click', function() {
+          var msg = encodeURIComponent('Pide comida, Tuti y mandados en Playas con PideYa y usa el cupón PLAYAS10 para 10% OFF: ' + window.location.href);
+          window.open('https://wa.me/?text=' + msg, '_blank');
+        });
+
+        bind('subtab-tuti', 'click', function() {
+          document.getElementById('box-tuti').classList.remove('hidden'); document.getElementById('box-mandado').classList.add('hidden');
+          document.getElementById('subtab-tuti').className = 'btn btn-primary btn-sm'; document.getElementById('subtab-mandado').className = 'btn btn-secondary btn-sm';
+        });
+        bind('subtab-mandado', 'click', function() {
+          document.getElementById('box-tuti').classList.add('hidden'); document.getElementById('box-mandado').classList.remove('hidden');
+          document.getElementById('subtab-mandado').className = 'btn btn-primary btn-sm'; document.getElementById('subtab-tuti').className = 'btn btn-secondary btn-sm';
+          setTimeout(initEncMap, 120);
+        });
+
+        bind('btn-confirmar', 'click', submitCatalogOrder);
+        bind('btn-crear-tuti', 'click', submitTutiOrder);
+        bind('btn-crear-encomienda', 'click', submitErrandOrder);
+        bind('btn-close-modal', 'click', function() { state.pendingOrderAction = null; document.getElementById('login-modal').classList.add('hidden'); });
+        bind('btn-modal-login', 'click', function() {
+          runServer('loginUser', [document.getElementById('modal-login-key').value.trim(), document.getElementById('modal-login-pin').value.trim()], function(res) {
+            if (!res || !res.ok) return alert(res.error);
+            applyUserSession(res.user); closeLoginModalAndResume();
+          });
+        });
+        bind('btn-modal-go-register', 'click', function() {
+          document.getElementById('login-modal').classList.add('hidden'); switchTab('perfil');
+          document.getElementById('form-login').classList.add('hidden'); document.getElementById('form-register').classList.remove('hidden');
+        });
+
+        bind('btn-send-claim', 'click', function() {
+          var oid = document.getElementById('claim-order-id').value.trim(); if (!oid) return alert('Ingresa el código del pedido.');
+          readFilesAsBase64(document.getElementById('claim-files').files, function(arr) {
+            runServer('createClaim', [{ id_pedido: oid, id_cliente: state.user ? state.user.id_usuario : '', motivo: document.getElementById('claim-motivo').value, descripcion: document.getElementById('claim-desc').value, archivos: arr }], function(res) {
+              if (!res || !res.ok) return alert(res.error);
+              alert('Reclamo ' + res.id_reclamo + ' registrado con ' + res.evidencias + ' archivo(s).');
+            });
+          });
+        });
+
+        bind('btn-buscar-orden', 'click', function() { buscarSeguimiento(); });
+        bind('btn-refresh-orders', 'click', cargarPedidosGestion);
+        bind('btn-enable-alerts', 'click', function() {
+          playAlertBeep();
+          state.alertsEnabled = true;
+          if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+            Notification.requestPermission().then(function(p) {
+              alert(p === 'granted' ? '🔔 Alertas sonoras y push activadas.' : '🔔 Alerta sonora activada.');
+            });
+          } else {
+            alert('🔔 Alertas sonoras y push activadas.');
+          }
+        });
+        bind('tab-login', 'click', function() { document.getElementById('form-login').classList.remove('hidden'); document.getElementById('form-register').classList.add('hidden'); });
+        bind('tab-register', 'click', function() { document.getElementById('form-login').classList.add('hidden'); document.getElementById('form-register').classList.remove('hidden'); });
+        bind('reg-rol', 'change', function(e) {
+          var r = e.target.value;
+          document.getElementById('reg-extra-colab').classList.toggle('hidden', r === 'CLIENTE');
+          document.getElementById('reg-extra-comercio').classList.toggle('hidden', r !== 'COMERCIO');
+          document.getElementById('reg-extra-tri').classList.toggle('hidden', r !== 'TRICIMOTO');
+        });
+        bind('btn-send-otp', 'click', function() { runServer('sendVerificationCode', [document.getElementById('reg-email').value.trim()], function(res) { alert(res.ok ? res.message : res.error); }); });
+        bind('btn-do-register', 'click', function() {
+          readFilesAsBase64(document.getElementById('reg-doc-file').files, function(docs) {
+            readFilesAsBase64(document.getElementById('reg-foto-file').files, function(fotos) {
+              runServer('registerUser', [{
+                rol: document.getElementById('reg-rol').value, nombre: document.getElementById('reg-nombre').value.trim(),
+                telefono: document.getElementById('reg-tel').value.trim(), email: document.getElementById('reg-email').value.trim(),
+                otp_code: document.getElementById('reg-otp').value.trim(), pin: document.getElementById('reg-pin').value.trim(),
+                direccion_playas: document.getElementById('reg-dir').value.trim(), cedula: document.getElementById('reg-cedula').value.trim(),
+                cuenta_bancaria: document.getElementById('reg-cuenta').value.trim(), nombre_negocio: document.getElementById('reg-neg-nombre').value.trim(),
+                regimen_sri: document.getElementById('reg-sri').value, placa_unidad: document.getElementById('reg-placa').value.trim(),
+                doc_file: docs[0] || null, foto_file: fotos[0] || null
+              }], function(res) {
+                if (!res || !res.ok) return alert(res.error);
+                alert('¡Cuenta verificada y creada!'); applyUserSession(res.user); closeLoginModalAndResume();
+              });
+            });
+          });
+        });
+
+        bind('btn-do-login', 'click', function() {
+          runServer('loginUser', [document.getElementById('login-key').value.trim(), document.getElementById('login-pin').value.trim()], function(res) {
+            if (!res || !res.ok) return alert(res.error);
+            applyUserSession(res.user); closeLoginModalAndResume();
+          });
+        });
+        bind('btn-logout', 'click', function() { try { localStorage.removeItem('pideya_user'); } catch (e) {} applyUserSession(null); });
+        bind('btn-save-profile', 'click', function() {
+          if (!state.user) return;
+          runServer('updateUserProfile', [{ id_usuario: state.user.id_usuario, nombre: document.getElementById('prof-nombre').value, telefono: document.getElementById('prof-tel').value, direccion_playas: document.getElementById('prof-dir').value, cuenta_bancaria: document.getElementById('prof-cuenta').value }], function() { alert('Perfil actualizado.'); });
+        });
+        bind('btn-req-recharge', 'click', function() {
+          readFilesAsBase64(document.getElementById('rec-file').files, function(files) {
+            runServer('requestWalletRecharge', [{ id_usuario: state.user.id_usuario, nombre: state.user.nombre, rol: state.user.rol, monto_usd: document.getElementById('rec-monto').value, referencia: document.getElementById('rec-ref').value, comprobante_file: files[0] || null }], function() {
+              alert('Solicitud de recarga enviada. Confirma por WhatsApp.');
+            });
+          });
+        });
+        bind('btn-wa-recharge', 'click', function() {
+          var cfg = state.config || DEMO_FALLBACK.config;
+          window.open('https://wa.me/' + cfg.whatsapp_recargas + '?text=' + encodeURIComponent('Hola PideYa, soy ' + state.user.nombre + ' (' + state.user.id_usuario + '). Envío comprobante de recarga por $' + document.getElementById('rec-monto').value), '_blank');
+        });
+        bind('btn-save-cfg', 'click', function() {
+          runServer('updateConfig', [{
+            deuna_numero: document.getElementById('cfg-deuna').value, banco_cuenta: document.getElementById('cfg-banco').value,
+            whatsapp_recargas: document.getElementById('cfg-wa').value, google_client_id: document.getElementById('cfg-google-id').value.trim(),
+            telegram_bot_token: document.getElementById('cfg-tg-token').value.trim(), telegram_chat_id: document.getElementById('cfg-tg-chat').value.trim(), tarifa_dinamica: document.getElementById('cfg-surge').value
+          }], function(res) { state.config = res.config; renderPayBox('cli'); renderPayBox('enc'); renderPayBox('tuti'); initGoogleSignIn(); alert('Configuración guardada.'); });
+        });
+
+        bind('btn-unlock-dev', 'click', function() {
+          var pin = document.getElementById('dev-pin-input').value.trim();
+          runServer('verifyDevPin', [pin], function(res) {
+            if (!res || !res.ok) return alert(res ? res.error : 'PIN incorrecto');
+            state.devUnlocked = true;
+            document.getElementById('dev-lock-box').classList.add('hidden');
+            document.getElementById('dev-panel-body').classList.remove('hidden');
+            populateDevFields(res.config || state.config);
+          });
+        });
+
+        bind('btn-save-dev', 'click', function() {
+          readFilesAsBase64(document.getElementById('dev-logo-file').files, function(logos) {
+            var payload = {
+              ui_logo_url: document.getElementById('dev-logo-url').value.trim(),
+              ui_brand_name: document.getElementById('dev-brand-name').value.trim(),
+              ui_brand_badge: document.getElementById('dev-brand-badge').value.trim(),
+              ui_primary_color: document.getElementById('dev-primary-color').value,
+              ui_accent_color: document.getElementById('dev-accent-color').value,
+              ui_banner_title: document.getElementById('dev-banner-title').value,
+              ui_banner_sub: document.getElementById('dev-banner-sub').value,
+              ui_btn_banner: document.getElementById('dev-btn-banner').value,
+              ui_btn_confirm: document.getElementById('dev-btn-confirm').value,
+              ui_btn_tuti: document.getElementById('dev-btn-tuti').value,
+              ui_btn_enc: document.getElementById('dev-btn-enc').value,
+              ui_nav_inicio: document.getElementById('dev-nav-inicio').value,
+              ui_nav_tuti: document.getElementById('dev-nav-tuti').value,
+              ui_nav_catalogo: document.getElementById('dev-nav-catalogo').value,
+              ui_nav_pedidos: document.getElementById('dev-nav-pedidos').value,
+              ui_nav_perfil: document.getElementById('dev-nav-perfil').value,
+              dev_pin: document.getElementById('dev-new-pin').value.trim() || '2026',
+              logo_file: logos[0] || null
+            };
+            runServer('updateConfig', [payload], function(res) {
+              state.config = res.config; applyUiConfig(state.config);
+              alert('Cambios Dev aplicados en vivo.');
+            });
+          });
+        });
+
+        bind('btn-add-prod', 'click', function() {
+          readFilesAsBase64(document.getElementById('edit-prod-file').files, function(files) {
+            runServer('addProductToCatalog', [{
+              id_negocio: document.getElementById('edit-prod-neg').value,
+              nombre_producto: document.getElementById('edit-prod-nombre').value,
+              descripcion: document.getElementById('edit-prod-desc').value,
+              precio_usd: document.getElementById('edit-prod-precio').value,
+              precio_anterior: document.getElementById('edit-prod-old').value,
+              foto_url: document.getElementById('edit-prod-url').value.trim(),
+              foto_file: files[0] || null,
+              destacado: document.getElementById('edit-prod-dest').checked,
+              opciones: document.getElementById('edit-prod-opciones').value.trim()
+            }], function(res) {
+              alert('Producto guardado.');
+              state.catalogo.push({
+                id_producto: res.id_producto, id_negocio: document.getElementById('edit-prod-neg').value,
+                nombre_producto: document.getElementById('edit-prod-nombre').value, descripcion: document.getElementById('edit-prod-desc').value,
+                precio_usd: document.getElementById('edit-prod-precio').value, precio_anterior: document.getElementById('edit-prod-old').value,
+                foto_url: res.foto_url || document.getElementById('edit-prod-url').value.trim(),
+                destacado: document.getElementById('edit-prod-dest').checked ? 'SI' : 'NO', disponible: 'SI',
+                opciones: document.getElementById('edit-prod-opciones').value.trim()
+              });
+              renderBizProductsPanel();
+            });
+          });
+        });
+
+        bind('btn-add-promo', 'click', function() {
+          var negId = document.getElementById('edit-prod-neg').value;
+          var neg = state.negocios.find(function(n) { return n.id_negocio === negId; }) || { nombre: 'Comercio' };
+          runServer('addPromo', [{ id_negocio: negId, nombre_negocio: neg.nombre, titulo: document.getElementById('promo-titulo').value, detalle: 'Promoción en PideYa', precio_promo: document.getElementById('promo-precio').value }], function() { alert('Promoción publicada.'); });
+        });
+
+        bind('btn-add-cupon', 'click', function() {
+          runServer('addCoupon', [{ id_negocio: document.getElementById('edit-prod-neg').value, codigo: document.getElementById('cup-code').value, tipo_descuento: 'PCT', valor: document.getElementById('cup-pct').value }], function(res) {
+            if (!res || !res.ok) return alert(res.error);
+            alert('Cupón ' + res.codigo + ' creado.');
+          });
+        });
+
+        try { var saved = localStorage.getItem('pideya_user'); if (saved) applyUserSession(JSON.parse(saved)); } catch (e) {}
+
+        runServer('getInitialData', [], function(data) {
+          if (data && data.negocios && data.negocios.length) state.negocios = data.negocios;
+          if (data && data.catalogo && data.catalogo.length) state.catalogo = data.catalogo;
+          if (data && data.promos) state.promos = data.promos;
+          if (data && data.cupones) state.cupones = data.cupones;
+          if (data && data.tricimotos) state.tricimotos = data.tricimotos;
+          if (data && data.config) { state.config = data.config; applyUiConfig(state.config); }
+          renderShowcase(); renderPromos(); renderNegocios(); renderPayBox('cli'); renderPayBox('enc'); renderPayBox('tuti');
+          initGoogleSignIn();
+          var drvSel = document.getElementById('driver-select');
+          if (drvSel) drvSel.innerHTML = state.tricimotos.map(function(t) { return '<option value="' + t.id_repartidor + '">' + t.nombre + ' (' + t.unidad_placa + ')</option>'; }).join('');
+          if (state.user) runServer('getFreshUser', [state.user.id_usuario], function(fu) { if (fu && fu.ok) applyUserSession(fu.user); });
+          if (INITIAL_ORDER_ID) { document.getElementById('track-order-input').value = INITIAL_ORDER_ID; switchTab('tracking'); buscarSeguimiento(); }
+          else if (INITIAL_BUSINESS_ID) abrirCatalogo(INITIAL_BUSINESS_ID);
+          else if (INITIAL_MODE === 'encomienda') switchTab('encomiendas');
+        });
+      }
+
+      if ('serviceWorker' in navigator && location.hostname.indexOf('github.io') !== -1) { navigator.serviceWorker.register('./sw.js').catch(function(){}); }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+      else initApp();
+    })();
   </script>
 </body>
 </html>
