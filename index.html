@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PideYa Playas</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#F52F41">
+  <style>html, body, iframe { margin:0; padding:0; width:100%; height:100%; border:none; overflow:hidden; }</style>
+</head>
+<body>
+  <iframe src="https://script.google.com/macros/s/AKfycbwp-xXDvW0L7a6QqEJPDv-qBDz4H8KhfP2C6aME8lQzgrNa0H7s6JeK9T5cHAOcgfupZA/exec" allow="geolocation; camera"></iframe>
+  <script>
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "PideYa Playas",
+  "short_name": "PideYa",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F52F41",
+  "theme_color": "#F52F41",
+  "icons": []
+}
