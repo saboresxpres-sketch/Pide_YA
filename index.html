@@ -6,11 +6,67 @@
   <title>PideYa Playas</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#F52F41">
-  <style>html, body, iframe { margin:0; padding:0; width:100%; height:100%; border:none; overflow:hidden; }</style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    html, body, iframe { margin:0; padding:0; width:100%; height:100%; border:none; overflow:hidden; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    #gsi-overlay { position:fixed; inset:0; background:rgba(16,4,36,0.72); display:none; align-items:center; justify-content:center; padding:16px; z-index:9999; }
+    #gsi-overlay.open { display:flex; }
+    .gsi-card { background:#fff; border-radius:20px; padding:22px; width:100%; max-width:360px; text-align:center; box-shadow:0 16px 36px rgba(0,0,0,0.35); }
+    .gsi-close { margin-top:12px; border:none; background:#F1F1F5; color:#100424; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer; width:100%; }
+  </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbwp-xXDvW0L7a6QqEJPDv-qBDz4H8KhfP2C6aME8lQzgrNa0H7s6JeK9T5cHAOcgfupZA/exec" allow="geolocation; camera"></iframe>
+  <iframe id="app-frame" src="https://script.google.com/macros/s/AKfycbwp-xXDvW0L7a6QqEJPDv-qBDz4H8KhfP2C6aME8lQzgrNa0H7s6JeK9T5cHAOcgfupZA/exec" allow="geolocation; camera; identity-credentials-get"></iframe>
+
+  <div id="gsi-overlay">
+    <div class="gsi-card">
+      <h3 style="margin:0 0 6px;color:#100424;">🔐 Ingresar con Google</h3>
+      <p style="margin:0 0 14px;font-size:13px;color:#666270;">Usa tu cuenta de Google para continuar con tu pedido en PideYa.</p>
+      <div id="parent-gsi-btn" style="display:flex;justify-content:center;min-height:44px;"></div>
+      <button type="button" class="gsi-close" id="btn-close-parent-gsi">Cancelar</button>
+    </div>
+  </div>
+
   <script>
+    var GOOGLE_CLIENT_ID = "516065405749-kcattipdnlkg7tt1kbb4q6kgqcgol296.apps.googleusercontent.com";
+    var gsiInited = false;
+
+    function openParentGsi() {
+      var overlay = document.getElementById('gsi-overlay');
+      overlay.classList.add('open');
+      if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+        if (!gsiInited) {
+          google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: function(resp) {
+              overlay.classList.remove('open');
+              if (resp && resp.credential) {
+                document.getElementById('app-frame').contentWindow.postMessage({
+                  type: 'PIDEYA_GOOGLE_TOKEN',
+                  credential: resp.credential
+                }, '*');
+              }
+            }
+          });
+          gsiInited = true;
+        }
+        var btnBox = document.getElementById('parent-gsi-btn');
+        btnBox.innerHTML = '';
+        google.accounts.id.renderButton(btnBox, { theme: 'filled_black', size: 'large', text: 'continue_with', width: 280, shape: 'pill' });
+      }
+    }
+
+    window.addEventListener('message', function(e) {
+      if (e.data && e.data.type === 'PIDEYA_OPEN_GSI') {
+        if (e.data.clientId) GOOGLE_CLIENT_ID = e.data.clientId;
+        openParentGsi();
+      }
+    });
+
+    document.getElementById('btn-close-parent-gsi').onclick = function() {
+      document.getElementById('gsi-overlay').classList.remove('open');
+    };
+
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
   </script>
 </body>
