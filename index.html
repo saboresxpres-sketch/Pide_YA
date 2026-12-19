@@ -162,6 +162,12 @@
       display: inline-flex; align-items: center; gap: 6px; margin: 4px 6px 4px 0;
     }
     .opt-chip.active { border-color: var(--peya-red); background: #FFF0F2; color: var(--peya-red); }
+    #rider-route-map { height: 190px; width: 100%; border-radius: 12px; border: 1px solid var(--border); margin: 8px 0; }
+    .rider-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; }
+    .rider-kpi { background: #F9F9FC; border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; text-align: center; font-size: 11px; }
+    .rider-kpi strong { display: block; font-size: 14px; color: var(--peya-dark); }
+    .pay-rest-box { background: #FFF0F2; border: 1px solid #FFD6DC; border-radius: 12px; padding: 10px; margin: 8px 0; font-size: 12px; }
+    .pay-rest-box.paid { background: #DCFCE7; border-color: #BBF7D0; color: #166534; }
   </style>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -374,6 +380,10 @@
         </div>
         <div id="track-info" style="margin-top:12px;"></div>
         <div id="track-wa-box" class="hidden" style="margin-top:10px;"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-share-route" style="flex:1;">📲 Compartir ruta</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sos-alert" style="flex:1;background:#991B1B;">🚨 Botón SOS</button>
+        </div>
         <div id="map" class="hidden"></div>
       </div>
 
@@ -531,7 +541,7 @@
             <span class="badge badge-yellow" id="plus-status-badge">Inactivo</span>
           </div>
           <p class="muted" id="plus-status-msg" style="margin:4px 0 8px;">Envío GRATIS ilimitado en locales aliados por $4.99/mes.</p>
-          <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-activate-plus">⚡ Activar PideYa Plus ($4.99/mes)</button>
+          <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-activate-plus">⚡ Solicitar PideYa Plus ($4.99/mes · Aprobación Admin)</button>
         </div>
 
         <div class="card">
@@ -543,22 +553,46 @@
             <button type="button" class="btn btn-secondary btn-sm" id="btn-logout">Cerrar sesión</button>
           </div>
           <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
-          <label>Nombre</label>
-          <input type="text" id="prof-nombre">
-          <label>Teléfono</label>
-          <input type="tel" id="prof-tel">
-          <label>Dirección en Playas</label>
-          <input type="text" id="prof-dir">
-          <label>Cuenta bancaria</label>
-          <input type="text" id="prof-cuenta">
-          <button type="button" class="btn btn-dark btn-block" id="btn-save-profile">Guardar perfil</button>
+          <div id="prof-summary-view" style="font-size:13px;line-height:1.55;margin-bottom:8px;"></div>
+          <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-toggle-prof-edit">✏️ Editar mis datos personales</button>
+          <div id="prof-edit-form" class="hidden" style="margin-top:10px;">
+            <label>Nombre</label>
+            <input type="text" id="prof-nombre">
+            <label>Teléfono</label>
+            <input type="tel" id="prof-tel">
+            <label>Dirección en Playas</label>
+            <input type="text" id="prof-dir">
+            <label>Cuenta bancaria</label>
+            <input type="text" id="prof-cuenta">
+            <button type="button" class="btn btn-dark btn-block" id="btn-save-profile">Guardar perfil</button>
+          </div>
         </div>
 
         <!-- PORTAL COMPLETO DE NEGOCIOS (VENTAS, CATÁLOGO, FOTOS, CUPONES) -->
         <div id="panel-comercio" class="card hidden">
           <h3 style="margin:0 0 8px;">🏪 Portal de Ventas y Catálogo</h3>
-          <label>Negocio seleccionado</label>
+          <label>Negocio seleccionado (1 negocio por usuario)</label>
           <select id="edit-prod-neg"></select>
+
+          <div id="biz-profile-box" style="background:#F8FAFC;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:8px 0 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:13px;">🔐 Perfil del Negocio</strong>
+              <span class="badge" id="biz-lock-badge">🔒 Bloqueado</span>
+            </div>
+            <div id="biz-profile-summary" style="font-size:12px;line-height:1.5;color:#334155;"></div>
+            <div id="biz-req-edit-wrap" style="margin-top:8px;">
+              <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-req-biz-edit">📩 Solicitar permiso al Admin para editar datos</button>
+            </div>
+            <div id="biz-edit-form" class="hidden" style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;">
+              <label>Nombre del local</label><input type="text" id="be-nombre">
+              <label>Dirección</label><input type="text" id="be-dir">
+              <label>WhatsApp</label><input type="tel" id="be-wa">
+              <label>Horario</label><input type="text" id="be-horario">
+              <label>Zona</label><input type="text" id="be-zona">
+              <label>Régimen SRI</label><input type="text" id="be-sri">
+              <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-save-biz-profile">💾 Guardar cambios (se re-bloqueará)</button>
+            </div>
+          </div>
 
           <h4 style="margin:10px 0 6px;">1. Agregar producto con foto y oferta</h4>
           <label>Nombre del plato o producto</label>
@@ -624,17 +658,32 @@
           </select>
           <label>Google OAuth Client ID</label>
           <input type="text" id="cfg-google-id" placeholder="1234567890-xxxx.apps.googleusercontent.com">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <div><label>Telegram Bot Token (opc.)</label><input type="text" id="cfg-tg-token" placeholder="123456:ABC..."></div>
-            <div><label>Telegram Chat ID (opc.)</label><input type="text" id="cfg-tg-chat" placeholder="-100123456789"></div>
+          <div style="background:#EEF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:10px 12px;margin:8px 0 10px;font-size:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>🤖 Cómo conectar alertas en Telegram (Solo Admin):</strong><span class="badge" id="tg-sync-badge">⚠️ Sin conectar</span></div>
+            <ol style="margin:6px 0 8px 16px;padding:0;line-height:1.45;">
+              <li><strong>Bot Token:</strong> En Telegram busca <code>@BotFather</code>, envía <code>/newbot</code>, ponle nombre (ej. <em>PideYaPlayasBot</em>) y copia el token que te entrega.</li>
+              <li><strong>Chat ID:</strong> Crea un grupo (ej. <em>Alertas PideYa</em>), agrega tu bot como administrador y envía un mensaje. Luego busca <code>@userinfobot</code> o <code>@RawDataBot</code> (o abre <code>api.telegram.org/botTU_TOKEN/getUpdates</code>) para copiar tu <code>chat.id</code> (si es grupo empieza con <code>-100</code>).</li>
+              <li>Guarda los datos abajo y pulsa <strong>Probar alerta Telegram</strong>.</li>
+            </ol>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><label>Telegram Bot Token</label><input type="text" id="cfg-tg-token" placeholder="123456:ABC-DEF..." style="margin-bottom:6px;"></div>
+              <div><label>Telegram Chat ID</label><input type="text" id="cfg-tg-chat" placeholder="-100123456789" style="margin-bottom:6px;"></div>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm btn-block" id="btn-test-tg">📨 Probar alerta Telegram</button>
           </div>
           <button type="button" class="btn btn-dark btn-block" id="btn-save-cfg" style="margin-bottom:12px;">Guardar datos en vivo</button>
 
           <h4 style="margin:10px 0 6px;">Control de Negocios (Destacar / Activar)</h4>
           <div id="admin-businesses" style="margin-bottom:12px;"></div>
 
+          <h4 style="margin:10px 0 6px;">🎯 Solicitudes y Alertas de Fidelidad (Admin)</h4>
+          <div id="admin-requests" style="margin-bottom:12px;"><p class="muted">Cargando solicitudes...</p></div>
+
           <h4 style="margin:10px 0 6px;">Recargas pendientes por aprobar</h4>
           <div id="admin-recharges" style="margin-bottom:12px;"></div>
+
+          <h4 style="margin:10px 0 6px;">Gestión de Usuarios y Roles (Aprobar / Suspender)</h4>
+          <div id="admin-users" style="margin-bottom:12px;"></div>
 
           <h4 style="margin:10px 0 6px;">Reclamos abiertos con evidencia</h4>
           <div id="admin-claims" style="margin-bottom:12px;"></div>
@@ -697,8 +746,32 @@
           <input type="text" id="driver-order-id" placeholder="ORD-1001">
           <label>Tu unidad</label>
           <select id="driver-select"></select>
+          <div style="display:flex;gap:8px;margin-bottom:8px;">
+            <button type="button" class="btn btn-wa btn-sm" id="btn-tri-disp" style="flex:1;">🟢 Disponible</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-tri-ocup" style="flex:1;">🔴 Ocupado</button>
+          </div>
           <button type="button" class="btn btn-primary btn-block" id="btn-gps-driver">▶ Iniciar transmisión GPS</button>
           <p class="muted" id="driver-gps-msg" style="margin:8px 0 0;"></p>
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>🎁 Mis Cupones por Restaurante</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-rider-coupons">Actualizar</button>
+          </div>
+          <p class="muted" style="font-size:11px;margin:0 0 8px;">Cada 5 entregas completadas en un restaurante ganas un cupón de <strong>$2.00</strong> para canjear en compras en ese local.</p>
+          <div id="rider-coupons-list"><p class="muted">Cargando cupones...</p></div>
+        </div>
+
+        <!-- PANEL SHOPPER TUTI (TICKET REAL Y SUBIDA A DRIVE) -->
+        <div id="panel-tuti" class="card hidden">
+          <h3 style="margin:0 0 6px;">🛒 Panel Shopper Tuti</h3>
+          <p class="muted" style="margin:0 0 8px;">Sube la foto del ticket real de Tuti y el monto exacto para liberar el pedido a una tricimoto.</p>
+          <label>Código del pedido Tuti (ej. TUT-1002)</label>
+          <input type="text" id="tuti-panel-order-id" placeholder="TUT-1002">
+          <label>Total real del ticket de compras (USD)</label>
+          <input type="number" id="tuti-panel-subtotal" step="0.01" placeholder="Ej. 14.35">
+          <label>Foto del ticket / factura Tuti</label>
+          <input type="file" id="tuti-panel-file" accept="image/*">
+          <button type="button" class="btn btn-primary btn-block" id="btn-tuti-upload-ticket">🧾 Subir Ticket y Pedir Tricimoto</button>
         </div>
       </div>
     </section>
@@ -725,6 +798,40 @@
       <input type="password" id="modal-login-pin" placeholder="1234">
       <button type="button" class="btn btn-primary btn-block" id="btn-modal-login" style="margin-bottom:8px;">Entrar y Enviar Pedido</button>
       <button type="button" class="btn btn-secondary btn-block btn-sm" id="btn-modal-go-register">¿Primera vez? Registrarme con mi correo</button>
+    </div>
+  </div>
+
+  <!-- MODAL ALERTA EN TIEMPO REAL PARA REPARTIDOR (RUTA, TIEMPO, PAGO EN RESTAURANTE) -->
+  <div id="rider-alert-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="border:3px solid var(--peya-yellow);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <h3 style="margin:0;">🚨 ¡Nueva Carrera Confirmada!</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-rider-alert">✕</button>
+      </div>
+      <div class="muted" id="ra-sub" style="font-size:12px;">Pedido · Restaurante</div>
+
+      <div class="rider-kpi-grid">
+        <div class="rider-kpi"><span>Distancia</span><strong id="ra-km">0.0 km</strong></div>
+        <div class="rider-kpi"><span>Recogida est.</span><strong id="ra-pickup">5 min</strong></div>
+        <div class="rider-kpi"><span>Entrega est.</span><strong id="ra-dropoff">12 min</strong></div>
+      </div>
+
+      <div id="rider-route-map"></div>
+
+      <div id="ra-pay-box" class="pay-rest-box">
+        <strong>💵 Pago en restaurante para retirar:</strong> $0.00
+      </div>
+
+      <div style="font-size:12px;margin-bottom:10px;">
+        <strong>Destino:</strong> <span id="ra-dest">Playas</span><br>
+        <strong>Detalle:</strong> <span id="ra-det">-</span><br>
+        <strong>Ganancia envío aprox.:</strong> <strong style="color:var(--ok);" id="ra-earn">$0.00</strong>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-ra-skip" style="flex:1;">Omitir</button>
+        <button type="button" class="btn btn-primary" id="btn-ra-accept" style="flex:2;">✅ Aceptar Carrera</button>
+      </div>
     </div>
   </div>
 
@@ -831,7 +938,7 @@
       var state = {
         initialized: false, negocios: [], catalogo: [], promos: [], cupones: [], tricimotos: [],
         config: DEMO_FALLBACK.config, catFiltro: 'TODOS', searchQuery: '', negocioActual: null, carrito: {},
-        cuponActivo: null, prodNotas: {}, modalProd: null, modalQty: 1, modalOpts: [], knownOrderIds: null, orderPollTimer: null, alertsEnabled: false, lastSettlement: null, cliPayMethod: 'Deuna', cliCashChange: 'Exacto',
+        cuponActivo: null, prodNotas: {}, modalProd: null, modalQty: 1, modalOpts: [], knownOrderIds: null, orderPollTimer: null, alertsEnabled: false, lastSettlement: null, riderAlertOrder: null, riderMap: null, riderRouteLayer: null, cliPayMethod: 'Deuna', cliCashChange: 'Exacto',
         encPayMethod: 'Deuna', encCashChange: 'Exacto', tutiPayMethod: 'Deuna', tutiCashChange: 'Exacto',
         user: null, pendingOrderAction: null, gsiReady: false, devUnlocked: false,
         cliLat: -2.6330, cliLng: -80.3880, encPinMode: 'origen', encOrigLat: null, encOrigLng: null, encDestLat: null, encDestLng: null,
@@ -1073,6 +1180,84 @@
         } catch (e) {}
       }
 
+      function calcKmHaversine(lat1, lng1, lat2, lng2) {
+        var R = 6371, r = function(d) { return d * Math.PI / 180; };
+        var dLat = r(lat2 - lat1), dLon = r(lng2 - lng1);
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(r(lat1))*Math.cos(r(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+        return Math.max(0.4, R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25);
+      }
+
+      function openRiderAlertModal(o) {
+        if (!o) return;
+        state.riderAlertOrder = o;
+        var biz = state.negocios.find(function(n) { return n.id_negocio === o.id_negocio; }) || { nombre: o.nombre_negocio || 'Local', lat: -2.6335, lng: -80.3865 };
+        var rLat = Number(biz.lat || -2.6335), rLng = Number(biz.lng || -80.3865);
+        var cLat = Number(o.lat_destino || -2.6310), cLng = Number(o.lng_destino || -80.3910);
+        var km = calcKmHaversine(rLat, rLng, cLat, cLng);
+        var minPick = Math.max(3, Math.round(km * 2.2));
+        var minDrop = Math.max(6, Math.round((km / 18) * 60) + 4);
+
+        document.getElementById('ra-sub').textContent = o.id_pedido + ' · ' + (o.nombre_negocio || biz.nombre) + ' · ' + o.estado;
+        document.getElementById('ra-km').textContent = km.toFixed(1) + ' km';
+        document.getElementById('ra-pickup').textContent = minPick + ' min';
+        document.getElementById('ra-dropoff').textContent = minDrop + ' min';
+        document.getElementById('ra-dest').textContent = o.direccion_entrega || 'Playas';
+        document.getElementById('ra-det').textContent = o.detalle_productos || '';
+        document.getElementById('ra-earn').textContent = '$' + Number(o.costo_envio_usd || 1.25).toFixed(2);
+
+        var payBox = document.getElementById('ra-pay-box');
+        var payNeto = Math.max(0, Number(o.subtotal_usd || 0) - Number(o.descuento_usd || 0));
+        var isCash = String(o.metodo_pago || '').toLowerCase().indexOf('efectivo') !== -1;
+        if (o.tipo_servicio === 'ENCOMIENDA') {
+          payBox.className = 'pay-rest-box paid';
+          payBox.innerHTML = '<strong>🛺 Encomienda directa:</strong> No debes pagar en local. Cobra <strong>$' + Number(o.total_usd || 0).toFixed(2) + '</strong> (' + o.metodo_pago + ').';
+        } else if (isCash) {
+          payBox.className = 'pay-rest-box';
+          payBox.innerHTML = '<strong>💵 Cancelar en restaurante para retirar:</strong> <strong style="font-size:15px;">$' + payNeto.toFixed(2) + '</strong><br>Luego cobra al cliente: <strong>$' + Number(o.total_usd || 0).toFixed(2) + '</strong> en efectivo.';
+        } else {
+          payBox.className = 'pay-rest-box paid';
+          payBox.innerHTML = '<strong>✅ Ya pagado al restaurante (' + o.metodo_pago + '):</strong> Cancelar <strong>$0.00</strong> al retirar el pedido.';
+        }
+
+        document.getElementById('rider-alert-modal').classList.remove('hidden');
+        setTimeout(function() {
+          if (typeof L === 'undefined') return;
+          if (!state.riderMap) {
+            state.riderMap = L.map('rider-route-map').setView([(rLat + cLat) / 2, (rLng + cLng) / 2], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(state.riderMap);
+          }
+          state.riderMap.invalidateSize();
+          if (state.riderRouteLayer) state.riderMap.removeLayer(state.riderRouteLayer);
+          var m1 = L.marker([rLat, rLng]).bindPopup('📍 Recogida: ' + (o.nombre_negocio || 'Local'));
+          var m2 = L.marker([cLat, cLng]).bindPopup('🏠 Entrega: ' + (o.direccion_entrega || 'Cliente'));
+          var line = L.polyline([[rLat, rLng], [cLat, cLng]], { color: '#F52F41', weight: 4, dashArray: '6,6' });
+          state.riderRouteLayer = L.featureGroup([m1, m2, line]).addTo(state.riderMap);
+          state.riderMap.fitBounds(state.riderRouteLayer.getBounds().pad(0.25));
+        }, 120);
+      }
+
+      function loadRiderCoupons() {
+        var box = document.getElementById('rider-coupons-list');
+        if (!box || !state.user) return;
+        var drvId = state.user.id_negocio_asociado || document.getElementById('driver-select').value || '';
+        runServer('getRiderCoupons', [state.user.rol === 'ADMIN' ? '' : drvId], function(res) {
+          var list = (res && res.cupones) ? res.cupones : [];
+          if (!list.length) {
+            box.innerHTML = '<p class="muted" style="font-size:12px;">Completa entregas de restaurantes para ganar sellos (5 entregas = $2.00 en comida).</p>';
+            return;
+          }
+          box.innerHTML = list.map(function(c) {
+            var ent = Number(c.entregas_acumuladas || 0), disp = Number(c.cupones_disponibles || 0);
+            var pct = Math.min(100, ent * 20);
+            var btn = disp > 0 ? '<button type="button" class="btn btn-wa btn-sm" data-redeem-rc="' + c.id_repartidor + '|' + c.id_negocio + '">🎁 Canjear $' + Number(c.valor_cupon_usd || 2).toFixed(2) + ' (' + disp + ')</button>' : '';
+            var codeTxt = c.codigo_canje ? '<div style="font-size:11px;color:var(--ok);">Último código: <code>' + c.codigo_canje + '</code></div>' : '';
+            return '<div style="border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:6px;font-size:12px;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + c.nombre_negocio + '</strong><span>' + ent + '/5 entregas</span></div>' +
+              '<div class="club-bar-bg"><div class="club-bar-fill" style="width:' + pct + '%;"></div></div>' + codeTxt + btn + '</div>';
+          }).join('');
+        });
+      }
+
       function startOrderPolling() {
         if (state.orderPollTimer) clearInterval(state.orderPollTimer);
         if (!state.user || state.user.rol === 'CLIENTE') return;
@@ -1088,6 +1273,9 @@
             orders.forEach(function(o) { state.knownOrderIds[o.id_pedido] = true; });
             if (nuevos.length) {
               playAlertBeep();
+              if (state.user && state.user.rol === 'TRICIMOTO' && (nuevos[0].estado === 'ACEPTADO' || nuevos[0].estado === 'LISTO_PARA_RECOGER' || nuevos[0].tipo_servicio === 'ENCOMIENDA')) {
+                openRiderAlertModal(nuevos[0]);
+              }
               showStatus('🔔 ¡Nuevo pedido entrante: ' + nuevos[0].id_pedido + ' ($' + Number(nuevos[0].total_usd).toFixed(2) + ')!', false);
               if (state.alertsEnabled && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 try { new Notification('PideYa Playas · Nuevo Pedido', { body: nuevos[0].id_pedido + ' · ' + nuevos[0].detalle_productos }); } catch (ex) {}
@@ -1342,6 +1530,34 @@
         updateFloatingCart();
       }
 
+      function renderBizProfileBox() {
+        var box = document.getElementById('biz-profile-box');
+        var sel = document.getElementById('edit-prod-neg');
+        if (!box || !sel) return;
+        var biz = state.negocios.find(function(n) { return n.id_negocio === sel.value; });
+        if (!biz) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        var canEdit = (state.user && state.user.rol === 'ADMIN') || String(biz.puede_editar_perfil) === 'SI';
+        var badge = document.getElementById('biz-lock-badge');
+        badge.textContent = canEdit ? '🔓 Edición habilitada' : '🔒 Bloqueado por seguridad';
+        badge.className = 'badge ' + (canEdit ? 'badge-ok' : '');
+        document.getElementById('biz-profile-summary').innerHTML =
+          '<div><strong>Local:</strong> ' + biz.nombre + ' (' + biz.id_negocio + ')</div>' +
+          '<div><strong>Dirección:</strong> ' + (biz.direccion || '-') + ' · <strong>Zona:</strong> ' + (biz.zona || '-') + '</div>' +
+          '<div><strong>WhatsApp:</strong> ' + (biz.whatsapp || '-') + ' · <strong>Horario:</strong> ' + (biz.horario || '-') + '</div>' +
+          '<div><strong>Régimen SRI:</strong> ' + (biz.regimen_sri || '-') + '</div>';
+        document.getElementById('biz-req-edit-wrap').classList.toggle('hidden', canEdit);
+        document.getElementById('biz-edit-form').classList.toggle('hidden', !canEdit);
+        if (canEdit) {
+          document.getElementById('be-nombre').value = biz.nombre || '';
+          document.getElementById('be-dir').value = biz.direccion || '';
+          document.getElementById('be-wa').value = biz.whatsapp || '';
+          document.getElementById('be-horario').value = biz.horario || '';
+          document.getElementById('be-zona').value = biz.zona || '';
+          document.getElementById('be-sri').value = biz.regimen_sri || '';
+        }
+      }
+
       function renderBizProductsPanel() {
         var box = document.getElementById('biz-prod-list');
         var selNeg = document.getElementById('edit-prod-neg');
@@ -1424,6 +1640,15 @@
         document.getElementById('prof-tel').value = user.telefono || '';
         document.getElementById('prof-dir').value = user.direccion_playas || '';
         document.getElementById('prof-cuenta').value = user.cuenta_bancaria || '';
+        var pSum = document.getElementById('prof-summary-view');
+        if (pSum) {
+          pSum.innerHTML = '<div><strong>Nombre:</strong> ' + (user.nombre || '-') + '</div>' +
+            '<div><strong>Teléfono:</strong> ' + (user.telefono || 'Sin registrar') + '</div>' +
+            '<div><strong>Dirección:</strong> ' + (user.direccion_playas || 'General Villamil Playas') + '</div>' +
+            '<div><strong>Cuenta:</strong> ' + (user.cuenta_bancaria || 'No registrada') + '</div>';
+        }
+        var pForm = document.getElementById('prof-edit-form');
+        if (pForm && user.nombre && user.telefono) pForm.classList.add('hidden');
 
         if (!document.getElementById('cli-nombre').value) document.getElementById('cli-nombre').value = user.nombre || '';
         if (!document.getElementById('cli-tel').value) document.getElementById('cli-tel').value = user.telefono || '';
@@ -1439,6 +1664,7 @@
         document.getElementById('panel-comercio').classList.toggle('hidden', user.rol !== 'COMERCIO' && user.rol !== 'ADMIN');
         document.getElementById('panel-admin').classList.toggle('hidden', user.rol !== 'ADMIN');
         document.getElementById('panel-tricimoto').classList.toggle('hidden', user.rol !== 'TRICIMOTO' && user.rol !== 'ADMIN');
+        document.getElementById('panel-tuti').classList.toggle('hidden', user.rol !== 'SHOPPER_TUTI' && user.rol !== 'ADMIN');
 
         var cfg = state.config || DEMO_FALLBACK.config;
         document.getElementById('recarga-bank-info').innerHTML =
@@ -1446,11 +1672,14 @@
 
         var selNeg = document.getElementById('edit-prod-neg');
         if (selNeg) {
-          selNeg.innerHTML = state.negocios.map(function(n) { return '<option value="' + n.id_negocio + '">' + n.nombre + '</option>'; }).join('');
-          if (user.id_negocio_asociado) selNeg.value = user.id_negocio_asociado;
+          var availNegs = user.rol === 'ADMIN' ? state.negocios : state.negocios.filter(function(n) { return String(n.id_dueno) === String(user.id_usuario) || String(n.id_negocio) === String(user.id_negocio_asociado); });
+          selNeg.innerHTML = availNegs.map(function(n) { return '<option value="' + n.id_negocio + '">' + n.nombre + '</option>'; }).join('');
+          if (user.id_negocio_asociado && availNegs.some(function(n){ return n.id_negocio === user.id_negocio_asociado; })) selNeg.value = user.id_negocio_asociado;
           renderBizProductsPanel();
+          renderBizProfileBox();
         }
         if (user.rol === 'ADMIN') cargarAdminPanels();
+        if (user.rol === 'TRICIMOTO' || user.rol === 'ADMIN') loadRiderCoupons();
         startOrderPolling();
       }
 
@@ -1483,6 +1712,12 @@
         document.getElementById('cfg-tg-token').value = cfg.telegram_bot_token || '';
         document.getElementById('cfg-tg-chat').value = cfg.telegram_chat_id || '';
         document.getElementById('cfg-surge').value = cfg.tarifa_dinamica || '1.0';
+        var tgBadge = document.getElementById('tg-sync-badge');
+        if (tgBadge) {
+          var tgReady = !!(String(cfg.telegram_bot_token || '').trim() && String(cfg.telegram_chat_id || '').trim());
+          tgBadge.textContent = tgReady ? '✅ Sincronizado' : '⚠️ Falta conectar';
+          tgBadge.className = 'badge ' + (tgReady ? 'badge-ok' : 'badge-yellow');
+        }
         if (state.devUnlocked) populateDevFields(cfg);
 
         runServer('getAllAdminData', [state.user.id_usuario], function(res) {
@@ -1496,6 +1731,24 @@
                 '<button type="button" class="btn btn-sm ' + (isDest ? 'btn-yellow' : 'btn-secondary') + '" data-dest-neg="' + n.id_negocio + '" data-next="' + (isDest ? 'NO' : 'SI') + '">' + (isDest ? '⭐ Destacado' : 'Destacar') + '</button></div>';
             }).join('');
           }
+          var boxU = document.getElementById('admin-users');
+          if (boxU) {
+            boxU.innerHTML = (res.usuarios || []).map(function(u) {
+              var roles = ['CLIENTE','COMERCIO','TRICIMOTO','SHOPPER_TUTI','ADMIN'].map(function(r) {
+                return '<option value="' + r + '" ' + (u.rol === r ? 'selected' : '') + '>' + r + '</option>';
+              }).join('');
+              return '<div style="border-bottom:1px solid var(--border);padding:8px 0;font-size:12px;">' +
+                '<strong>' + u.nombre + '</strong> <span class="muted">(' + (u.email || u.telefono) + ')</span>' +
+                '<div style="display:flex;gap:6px;margin-top:4px;">' +
+                  '<select id="ur-' + u.id_usuario + '" style="margin:0;padding:5px;font-size:11px;">' + roles + '</select>' +
+                  '<select id="ue-' + u.id_usuario + '" style="margin:0;padding:5px;font-size:11px;">' +
+                    '<option value="ACTIVO" ' + (u.estado_cuenta !== 'SUSPENDIDO' ? 'selected' : '') + '>ACTIVO</option>' +
+                    '<option value="SUSPENDIDO" ' + (u.estado_cuenta === 'SUSPENDIDO' ? 'selected' : '') + '>SUSPENDIDO</option>' +
+                  '</select>' +
+                  '<button type="button" class="btn btn-dark btn-sm" data-save-usr="' + u.id_usuario + '">OK</button>' +
+                '</div></div>';
+            }).join('');
+          }
         });
 
         runServer('getWalletData', [state.user.id_usuario, 'ADMIN'], function(res) {
@@ -1507,6 +1760,21 @@
               '<div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-primary btn-sm" data-app-rec="' + m.id_movimiento + '">✅ Aprobar</button>' +
               '<button type="button" class="btn btn-secondary btn-sm" data-rej-rec="' + m.id_movimiento + '">✕ Rechazar</button></div></div>';
           }).join('') : '<p class="muted">Sin recargas pendientes.</p>';
+        });
+
+        runServer('getAdminRequests', [state.user.id_usuario], function(res) {
+          var boxR = document.getElementById('admin-requests');
+          if (!boxR) return;
+          var list = ((res && res.solicitudes) || []).filter(function(s) { return s.estado === 'PENDIENTE'; });
+          boxR.innerHTML = list.length ? list.map(function(s) {
+            var label = s.tipo === 'ALERTA_FIDELIDAD' ? '🏆 Habilitar Cupón $2.00' : (s.tipo === 'SUSCRIPCION_PLUS' ? '⚡ Activar Plus' : (s.tipo === 'EDICION_NEGOCIO' ? '🔓 Permitir Editar' : '✅ Aprobar'));
+            return '<div class="card" style="padding:10px;border-left:4px solid var(--peya-yellow);"><strong>' + s.tipo + ' · ' + s.nombre_usuario + '</strong><br>' +
+              '<span class="muted" style="font-size:12px;">' + s.detalle + '</span>' +
+              '<div style="display:flex;gap:6px;margin-top:6px;">' +
+                '<button type="button" class="btn btn-primary btn-sm" data-app-sol="' + s.id_solicitud + '">' + label + '</button>' +
+                '<button type="button" class="btn btn-secondary btn-sm" data-rej-sol="' + s.id_solicitud + '">✕ Rechazar</button>' +
+              '</div></div>';
+          }).join('') : '<p class="muted">Sin solicitudes ni alertas de fidelidad pendientes.</p>';
         });
 
         runServer('getClaims', [state.user.id_usuario, 'ADMIN'], function(res) {
@@ -1527,13 +1795,31 @@
         if (!state.user) { cont.innerHTML = '<p class="muted">Inicia sesión con Google en Perfil para ver tus pedidos.</p>'; return; }
         cont.innerHTML = '<p class="muted">Cargando...</p>';
         runServer('getOrdersForUser', [state.user.id_usuario, state.user.rol], function(orders) {
+          state.loadedOrders = orders || [];
           if (!orders || !orders.length) { cont.innerHTML = '<p class="muted">No hay pedidos registrados.</p>'; return; }
           var canEdit = state.user.rol !== 'CLIENTE';
           cont.innerHTML = orders.map(function(o) {
             var triOpts = state.tricimotos.map(function(t) { return '<option value="' + t.id_repartidor + '" ' + (o.id_repartidor === t.id_repartidor ? 'selected' : '') + '>' + t.nombre + '</option>'; }).join('');
-            var ctrl = canEdit ? ('<div style="display:flex;gap:6px;margin-top:8px;">' +
-              '<select id="st-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;"><option value="PENDIENTE" ' + (o.estado==='PENDIENTE'?'selected':'') + '>PENDIENTE</option><option value="COMPRANDO_TUTI" ' + (o.estado==='COMPRANDO_TUTI'?'selected':'') + '>COMPRANDO_TUTI</option><option value="EN_CAMINO" ' + (o.estado==='EN_CAMINO'?'selected':'') + '>EN_CAMINO</option><option value="ENTREGADO" ' + (o.estado==='ENTREGADO'?'selected':'') + '>ENTREGADO</option></select>' +
-              '<select id="dr-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;"><option value="">Tricimoto</option>' + triOpts + '</select>' +
+            var slaHtml = '';
+            if (o.estado === 'PENDIENTE' && canEdit) {
+              var dt = new Date(String(o.fecha_hora || '').replace(' ', 'T'));
+              var minsAgo = isNaN(dt.getTime()) ? 0 : Math.floor((Date.now() - dt.getTime()) / 60000);
+              var left = Math.max(0, 5 - minsAgo);
+              slaHtml = '<div style="margin-top:4px;font-size:11px;font-weight:800;color:' + (left <= 1 ? '#991B1B' : '#B45309') + ';">⏱ Regla 5 min: ' + (left > 0 ? ('Aceptar en ' + left + ' min') : '⚠️ ¡Demorado! Aceptar ahora') + '</div>';
+            }
+            var pinHtml = (o.pin_entrega && o.estado !== 'ENTREGADO') ? '<div style="font-size:11px;margin-top:4px;">🔑 PIN entrega: <strong>' + o.pin_entrega + '</strong></div>' : '';
+            var tktHtml = o.ticket_url ? '<div style="font-size:11px;margin-top:4px;"><a href="' + o.ticket_url + '" target="_blank">🧾 Ver ticket Tuti</a></div>' : '';
+            var ctrl = canEdit ? ('<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+              '<select id="st-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;flex:1;">' +
+                '<option value="PENDIENTE" ' + (o.estado==='PENDIENTE'?'selected':'') + '>PENDIENTE</option>' +
+                '<option value="ACEPTADO" ' + (o.estado==='ACEPTADO'?'selected':'') + '>ACEPTADO</option>' +
+                '<option value="COMPRANDO_TUTI" ' + (o.estado==='COMPRANDO_TUTI'?'selected':'') + '>COMPRANDO_TUTI</option>' +
+                '<option value="LISTO_PARA_RECOGER" ' + (o.estado==='LISTO_PARA_RECOGER'?'selected':'') + '>LISTO_PARA_RECOGER</option>' +
+                '<option value="EN_CAMINO" ' + (o.estado==='EN_CAMINO'?'selected':'') + '>EN_CAMINO</option>' +
+                '<option value="ENTREGADO" ' + (o.estado==='ENTREGADO'?'selected':'') + '>ENTREGADO</option>' +
+                '<option value="RECHAZADO" ' + (o.estado==='RECHAZADO'?'selected':'') + '>RECHAZADO</option>' +
+              '</select>' +
+              '<select id="dr-' + o.id_pedido + '" style="margin:0;padding:6px;font-size:12px;flex:1;"><option value="">Tricimoto</option>' + triOpts + '</select>' +
               '<button type="button" class="btn btn-dark btn-sm" data-save-ord="' + o.id_pedido + '">OK</button></div>') : '';
             var rateHtml = '';
             if (o.estado === 'ENTREGADO' && o.calificado !== 'SI') {
@@ -1542,8 +1828,26 @@
             } else if (o.calificado === 'SI') {
               rateHtml = '<div class="muted" style="font-size:11px;margin-top:4px;">★ Calificado</div>';
             }
+            var routeBtn = (canEdit && o.estado !== 'ENTREGADO') ? '<button type="button" class="btn btn-yellow btn-sm" style="margin-top:6px;" data-open-route="' + o.id_pedido + '">🗺️ Ver ruta, tiempo y pago en local</button>' : '';
+            var arriveHtml = '';
+            if (canEdit && (o.estado === 'ACEPTADO' || o.estado === 'LISTO_PARA_RECOGER')) {
+              if (o.llegada_local_el) {
+                var arrDt = new Date(String(o.llegada_local_el).replace(' ', 'T'));
+                var secsWait = isNaN(arrDt.getTime()) ? 0 : Math.floor((Date.now() - arrDt.getTime()) / 1000);
+                var secsLeft = Math.max(0, 60 - secsWait);
+                arriveHtml = '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;font-size:11px;font-weight:800;background:' + (secsLeft === 0 ? '#FEE2E2;color:#991B1B;' : '#FEF3C7;color:#92400E;') + '">' +
+                  (secsLeft > 0 ? ('⏱ Repartidor en local · Espera máx: 00:' + String(secsLeft).padStart(2, '0')) : '⚠️ Retraso en cocina (+1 min)') +
+                  (secsLeft === 0 ? ' <button type="button" class="btn btn-primary btn-sm" style="margin-left:6px;padding:3px 7px;" data-kitchen-delay="' + o.id_pedido + '|' + (o.id_repartidor || '') + '|' + (o.nombre_negocio || '') + '">🚨 Avisar</button>' : '') +
+                  '</div>';
+              } else if (state.user && (state.user.rol === 'TRICIMOTO' || state.user.rol === 'ADMIN')) {
+                arriveHtml = '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">' +
+                  '<button type="button" class="btn btn-dark btn-sm" data-arrived-ord="' + o.id_pedido + '">📍 Estoy en el local (Iniciar 1 min)</button>' +
+                  (o.estado === 'LISTO_PARA_RECOGER' ? '<button type="button" class="btn btn-wa btn-sm" data-pickup-ord="' + o.id_pedido + '">🛵 Confirmar recogida</button>' : '') +
+                  '</div>';
+              }
+            }
             return '<div class="card" style="padding:12px;"><div style="display:flex;justify-content:space-between;"><strong>' + o.id_pedido + ' · ' + o.nombre_negocio + '</strong><span class="badge">' + o.estado + '</span></div>' +
-              '<div class="muted" style="font-size:12px;">Total: $' + Number(o.total_usd).toFixed(2) + ' · ' + o.detalle_productos + '</div>' + ctrl + rateHtml + '</div>';
+              '<div class="muted" style="font-size:12px;">Total: $' + Number(o.total_usd).toFixed(2) + ' · ' + o.detalle_productos + '</div>' + slaHtml + pinHtml + tktHtml + arriveHtml + routeBtn + ctrl + rateHtml + '</div>';
           }).join('');
         });
       }
@@ -1742,8 +2046,73 @@
           }
           var saveOrd = t.closest('[data-save-ord]'); if (saveOrd) {
             var oid = saveOrd.getAttribute('data-save-ord');
-            runServer('updateOrderStatus', [oid, document.getElementById('st-' + oid).value, document.getElementById('dr-' + oid).value], function() {
+            var nxtSt = document.getElementById('st-' + oid).value;
+            var dPin = '';
+            if (nxtSt === 'ENTREGADO' && state.user && state.user.rol !== 'ADMIN') {
+              dPin = prompt('Ingresa el PIN de 4 dígitos del cliente para confirmar entrega:') || '';
+            }
+            runServer('updateOrderStatus', [oid, nxtSt, document.getElementById('dr-' + oid).value, '', state.user ? state.user.id_usuario : '', state.user ? state.user.rol : '', dPin], function() {
               alert('Orden ' + oid + ' actualizada.'); cargarPedidosGestion();
+            });
+            return;
+          }
+          var rBtn = t.closest('[data-open-route]'); if (rBtn) {
+            var rid = rBtn.getAttribute('data-open-route');
+            var ord = (state.loadedOrders || []).find(function(x) { return x.id_pedido === rid; });
+            if (ord) openRiderAlertModal(ord);
+            return;
+          }
+          var redRc = t.closest('[data-redeem-rc]'); if (redRc) {
+            var parts = redRc.getAttribute('data-redeem-rc').split('|');
+            runServer('redeemRiderCoupon', [parts[0], parts[1]], function(res) {
+              if (!res || !res.ok) return alert(res ? res.error : 'No se pudo canjear.');
+              alert('🎁 ¡Cupón generado! Código: ' + res.codigo + ' ($' + Number(res.valor_usd).toFixed(2) + ' OFF)');
+              loadRiderCoupons();
+            });
+            return;
+          }
+          var saveUsr = t.closest('[data-save-usr]'); if (saveUsr) {
+            var uid = saveUsr.getAttribute('data-save-usr');
+            runServer('adminUpdateUser', [state.user.id_usuario, uid, document.getElementById('ur-' + uid).value, document.getElementById('ue-' + uid).value], function(res) {
+              alert(res && res.ok ? 'Usuario actualizado.' : (res ? res.error : 'Error'));
+              cargarAdminPanels();
+            });
+            return;
+          }
+          var appSol = t.closest('[data-app-sol]'); if (appSol) {
+            runServer('approveAdminRequest', [state.user.id_usuario, appSol.getAttribute('data-app-sol'), true], function(res) {
+              alert(res && res.ok ? (res.codigo_cupon ? ('🎁 Cupón generado: ' + res.codigo_cupon + ' ($2.00 OFF)') : '✅ Solicitud aprobada correctamente.') : (res ? res.error : 'Error'));
+              cargarAdminPanels();
+            });
+            return;
+          }
+          var rejSol = t.closest('[data-rej-sol]'); if (rejSol) {
+            runServer('approveAdminRequest', [state.user.id_usuario, rejSol.getAttribute('data-rej-sol'), false], function() {
+              alert('Solicitud rechazada.'); cargarAdminPanels();
+            });
+            return;
+          }
+          var arrOrd = t.closest('[data-arrived-ord]'); if (arrOrd) {
+            var oidA = arrOrd.getAttribute('data-arrived-ord');
+            var drvA = (state.user && state.user.id_negocio_asociado) || document.getElementById('driver-select').value || 'TRI-001';
+            runServer('driverArrivedAtStore', [oidA, drvA], function(res) {
+              if (res && res.ok) { alert('📍 Llegada confirmada. El local tiene 1 minuto máximo para entregar.'); cargarPedidosGestion(); }
+              else alert(res ? res.error : 'Error');
+            });
+            return;
+          }
+          var pkOrd = t.closest('[data-pickup-ord]'); if (pkOrd) {
+            var oidP = pkOrd.getAttribute('data-pickup-ord');
+            var drvP = (state.user && state.user.id_negocio_asociado) || document.getElementById('driver-select').value || 'TRI-001';
+            runServer('updateOrderStatus', [oidP, 'EN_CAMINO', drvP, '', state.user.id_usuario, state.user.rol, ''], function() {
+              alert('🛵 Pedido recogido y EN CAMINO al cliente.'); cargarPedidosGestion();
+            });
+            return;
+          }
+          var kdBtn = t.closest('[data-kitchen-delay]'); if (kdBtn) {
+            var kp = kdBtn.getAttribute('data-kitchen-delay').split('|');
+            runServer('notifyKitchenDelay', [kp[0], kp[1], kp[2]], function() {
+              alert('🚨 Alerta de retraso (+1 min) enviada al Admin por Telegram.');
             });
             return;
           }
@@ -1832,12 +2201,14 @@
         });
 
         bind('btn-activate-plus', 'click', function() {
-          if (!state.user) return;
-          runServer('activatePideYaPlus', [state.user.id_usuario], function(res) {
-            if (!res || !res.ok) return alert(res ? res.error : 'No se pudo activar.');
-            state.user.pideya_plus = 'SI'; state.user.plus_vence = res.plus_vence;
-            applyUserSession(state.user); renderProductos();
-            alert('⚡ ¡Bienvenido a PideYa Plus! Envío gratis activo hasta ' + res.plus_vence);
+          if (!state.user) return alert('Inicia sesión primero.');
+          runServer('activatePideYaPlus', [state.user.id_usuario, false], function(res) {
+            if (!res || !res.ok) return alert(res ? res.error : 'Error');
+            alert('✅ Solicitud de PideYa Plus enviada al Admin (' + (res.id_solicitud || '') + '). Se notificó por Telegram.');
+            var cfg = state.config || DEMO_FALLBACK.config;
+            if (confirm('¿Quieres abrir WhatsApp gratis para confirmar tu comprobante de PideYa Plus ($4.99/mes)?')) {
+              window.open('https://wa.me/' + cfg.whatsapp_recargas + '?text=' + encodeURIComponent('Hola PideYa, solicito activar PideYa Plus ($4.99/mes). Usuario: ' + state.user.nombre + ' (' + state.user.id_usuario + ').'), '_blank');
+            }
           });
         });
 
@@ -1967,21 +2338,143 @@
           });
         });
         bind('btn-logout', 'click', function() { try { localStorage.removeItem('pideya_user'); } catch (e) {} applyUserSession(null); });
+        bind('btn-toggle-prof-edit', 'click', function() {
+          var f = document.getElementById('prof-edit-form');
+          if (f) f.classList.toggle('hidden');
+        });
         bind('btn-save-profile', 'click', function() {
           if (!state.user) return;
-          runServer('updateUserProfile', [{ id_usuario: state.user.id_usuario, nombre: document.getElementById('prof-nombre').value, telefono: document.getElementById('prof-tel').value, direccion_playas: document.getElementById('prof-dir').value, cuenta_bancaria: document.getElementById('prof-cuenta').value }], function() { alert('Perfil actualizado.'); });
+          var nom = document.getElementById('prof-nombre').value.trim();
+          var tel = document.getElementById('prof-tel').value.trim();
+          if (!nom || !tel) return alert('⚠️ Completa al menos tu nombre y teléfono.');
+          runServer('updateUserProfile', [{ id_usuario: state.user.id_usuario, nombre: nom, telefono: tel, direccion_playas: document.getElementById('prof-dir').value.trim(), cuenta_bancaria: document.getElementById('prof-cuenta').value.trim() }], function() {
+            state.user.nombre = nom; state.user.telefono = tel;
+            state.user.direccion_playas = document.getElementById('prof-dir').value.trim();
+            state.user.cuenta_bancaria = document.getElementById('prof-cuenta').value.trim();
+            document.getElementById('prof-edit-form').classList.add('hidden');
+            applyUserSession(state.user);
+            alert('✅ Perfil actualizado.');
+          });
+        });
+        bind('edit-prod-neg', 'change', function() { renderBizProductsPanel(); renderBizProfileBox(); });
+        bind('btn-req-biz-edit', 'click', function() {
+          var nid = document.getElementById('edit-prod-neg').value;
+          var biz = state.negocios.find(function(n) { return n.id_negocio === nid; });
+          if (!biz || !state.user) return;
+          runServer('submitAdminRequest', [{ tipo: 'EDICION_NEGOCIO', id_usuario: state.user.id_usuario, nombre_usuario: state.user.nombre, rol: state.user.rol, id_referencia: nid, detalle: 'Solicita permiso para editar datos del negocio ' + biz.nombre + ' (' + nid + ').' }], function(res) {
+            alert(res && res.ok ? ('✅ Solicitud enviada al Admin (' + res.id_solicitud + '). Cuando te apruebe se desbloqueará el formulario.') : (res ? res.error : 'Error'));
+          });
+        });
+        bind('btn-save-biz-profile', 'click', function() {
+          var nid = document.getElementById('edit-prod-neg').value;
+          if (!nid || !state.user) return;
+          var payload = {
+            id_negocio: nid,
+            actor_user_id: state.user.id_usuario,
+            actor_rol: state.user.rol,
+            nombre: document.getElementById('be-nombre').value.trim(),
+            direccion: document.getElementById('be-dir').value.trim(),
+            whatsapp: document.getElementById('be-wa').value.trim(),
+            horario: document.getElementById('be-horario').value.trim(),
+            zona: document.getElementById('be-zona').value.trim(),
+            regimen_sri: document.getElementById('be-sri').value.trim()
+          };
+          if (!payload.nombre || !payload.whatsapp || !payload.direccion) return alert('⚠️ Completa nombre, dirección y WhatsApp del negocio.');
+          runServer('updateBusinessInfo', [payload], function(res) {
+            if (!res || !res.ok) return alert('❌ ' + (res ? res.error : 'No se pudo actualizar.'));
+            var biz = state.negocios.find(function(n) { return n.id_negocio === nid; });
+            if (biz) {
+              Object.assign(biz, payload);
+              if (res.bloqueado_de_nuevo) biz.puede_editar_perfil = 'NO';
+            }
+            renderBizProfileBox(); renderNegocios();
+            alert('✅ Datos del negocio actualizados y protegidos nuevamente.');
+          });
         });
         bind('btn-req-recharge', 'click', function() {
-          readFilesAsBase64(document.getElementById('rec-file').files, function(files) {
-            runServer('requestWalletRecharge', [{ id_usuario: state.user.id_usuario, nombre: state.user.nombre, rol: state.user.rol, monto_usd: document.getElementById('rec-monto').value, referencia: document.getElementById('rec-ref').value, comprobante_file: files[0] || null }], function() {
-              alert('Solicitud de recarga enviada. Confirma por WhatsApp.');
+          if (!state.user) return alert('Inicia sesión primero.');
+          var monto = Number(document.getElementById('rec-monto').value || 0);
+          var ref = document.getElementById('rec-ref').value.trim();
+          var fileInput = document.getElementById('rec-file');
+          if (!(monto > 0)) return alert('⚠️ Ingresa un monto válido mayor a $0.00.');
+          if (ref.length < 4) return alert('⚠️ Ingresa el Nº de comprobante o referencia bancaria (mínimo 4 caracteres).');
+          if (!fileInput || !fileInput.files || !fileInput.files.length) return alert('⚠️ Debes adjuntar la foto del comprobante de transferencia o Deuna antes de enviar.');
+          readFilesAsBase64(fileInput.files, function(files) {
+            runServer('requestWalletRecharge', [{ id_usuario: state.user.id_usuario, nombre: state.user.nombre, rol: state.user.rol, monto_usd: monto, referencia: ref, comprobante_file: files[0] }], function(res) {
+              if (!res || !res.ok) return alert('❌ ' + (res ? res.error : 'No se pudo enviar la solicitud.'));
+              alert('✅ Solicitud registrada (' + res.id_movimiento + ').' + (res.telegram_enviado ? ' Se notificó al Admin por Telegram.' : ' Envía el comprobante por WhatsApp para aprobación rápida.'));
+              document.getElementById('rec-ref').value = '';
+              fileInput.value = '';
             });
           });
         });
         bind('btn-wa-recharge', 'click', function() {
+          if (!state.user) return alert('Inicia sesión primero.');
+          var monto = Number(document.getElementById('rec-monto').value || 0);
+          var ref = document.getElementById('rec-ref').value.trim();
+          if (!(monto > 0) || ref.length < 4) return alert('⚠️ Primero ingresa el monto y el Nº de comprobante/referencia.');
           var cfg = state.config || DEMO_FALLBACK.config;
-          window.open('https://wa.me/' + cfg.whatsapp_recargas + '?text=' + encodeURIComponent('Hola PideYa, soy ' + state.user.nombre + ' (' + state.user.id_usuario + '). Envío comprobante de recarga por $' + document.getElementById('rec-monto').value), '_blank');
+          window.open('https://wa.me/' + cfg.whatsapp_recargas + '?text=' + encodeURIComponent('Hola PideYa, soy ' + state.user.nombre + ' (' + state.user.id_usuario + '). Envío comprobante de RECARGA por $' + monto.toFixed(2) + ' · Ref: ' + ref), '_blank');
         });
+        bind('btn-test-tg', 'click', function() {
+          if (!state.user) return;
+          runServer('testTelegramAlert', [state.user.id_usuario], function(res) {
+            alert(res && res.ok ? '✅ ¡Alerta de prueba enviada a tu Telegram!' : ('❌ Error Telegram: ' + (res ? res.error : 'Sin respuesta')));
+          });
+        });
+
+        bind('btn-share-route', 'click', function() {
+          var oid = document.getElementById('track-order-input').value.trim() || 'Mi pedido';
+          var maps = 'https://maps.google.com/?q=' + state.cliLat + ',' + state.cliLng;
+          window.open('https://wa.me/?text=' + encodeURIComponent('Estoy en camino / esperando mi pedido ' + oid + ' en PideYa Playas. Ubicación: ' + maps), '_blank');
+        });
+
+        bind('btn-sos-alert', 'click', function() {
+          var oid = document.getElementById('track-order-input').value.trim() || 'N/A';
+          var nom = state.user ? state.user.nombre : 'Cliente';
+          var uid = state.user ? state.user.id_usuario : '';
+          runServer('sendSosAlert', [oid, uid, nom, state.cliLat, state.cliLng], function() {
+            alert('🚨 Alerta SOS enviada al equipo de PideYa Playas. Si estás en peligro inmediato llama al ECU 911.');
+          });
+        });
+
+        bind('btn-close-rider-alert', 'click', function() { document.getElementById('rider-alert-modal').classList.add('hidden'); });
+        bind('btn-ra-skip', 'click', function() { document.getElementById('rider-alert-modal').classList.add('hidden'); });
+        bind('btn-ra-accept', 'click', function() {
+          if (!state.riderAlertOrder || !state.user) return;
+          var drvId = state.user.id_negocio_asociado || document.getElementById('driver-select').value || 'TRI-001';
+          runServer('acceptDriverOrder', [state.riderAlertOrder.id_pedido, drvId, state.user.id_usuario], function(res) {
+            if (!res || !res.ok) return alert(res ? res.error : 'No se pudo aceptar.');
+            document.getElementById('rider-alert-modal').classList.add('hidden');
+            alert('✅ ¡Carrera ' + res.id_pedido + ' aceptada! Dirígete al local.');
+            cargarPedidosGestion();
+          });
+        });
+        bind('btn-refresh-rider-coupons', 'click', loadRiderCoupons);
+        bind('btn-tri-disp', 'click', function() {
+          var did = document.getElementById('driver-select').value;
+          if (!did) return;
+          runServer('toggleDriverAvailability', [did, 'DISPONIBLE'], function() { alert('🟢 Estado actualizado: DISPONIBLE'); });
+        });
+        bind('btn-tri-ocup', 'click', function() {
+          var did = document.getElementById('driver-select').value;
+          if (!did) return;
+          runServer('toggleDriverAvailability', [did, 'OCUPADO'], function() { alert('🔴 Estado actualizado: OCUPADO'); });
+        });
+
+        bind('btn-tuti-upload-ticket', 'click', function() {
+          var oid = document.getElementById('tuti-panel-order-id').value.trim();
+          var sub = document.getElementById('tuti-panel-subtotal').value;
+          if (!oid || !sub) return alert('Ingresa el código TUT-XXXX y el total real del ticket.');
+          readFilesAsBase64(document.getElementById('tuti-panel-file').files, function(files) {
+            runServer('uploadTutiTicket', [oid, sub, files[0] || null, state.user ? state.user.id_usuario : ''], function(res) {
+              if (!res || !res.ok) return alert(res ? res.error : 'Error subiendo ticket.');
+              alert('🧾 Ticket subido. Total actualizado: $' + Number(res.total_usd).toFixed(2) + '. Estado: LISTO_PARA_RECOGER.');
+              cargarPedidosGestion();
+            });
+          });
+        });
+
         bind('btn-save-cfg', 'click', function() {
           runServer('updateConfig', [{
             deuna_numero: document.getElementById('cfg-deuna').value, banco_cuenta: document.getElementById('cfg-banco').value,

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pideya-playas-v36';
+const CACHE_NAME = 'pideya-playas-v39';
 self.addEventListener('install', function(e) { self.skipWaiting(); });
 self.addEventListener('activate', function(e) {
   e.waitUntil(
